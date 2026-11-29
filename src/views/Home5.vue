@@ -12,7 +12,8 @@
       <form>
         <div v-for="ph in companyPlaceholders" :key="'comp-' + ph" class="form-group">
           <label :for="'comp-' + ph">{{ formatLabel(ph) }}</label>
-          <PhongDkkdInput v-if="ph === 'Phòng ĐKKD Tỉnh/TP'" :input-id="'comp-' + ph" v-model="companyValues[ph]" />
+          <PhongDkkdInput v-if="ph === 'Phòng ĐKKD Tỉnh/TP' || ph === 'Cơ quan đăng ký kinh doanh cấp tỉnh'" :input-id="'comp-' + ph" v-model="companyValues[ph]" />
+          <ProvinceSelectInput v-else-if="isProvinceField(ph)" :input-id="'comp-' + ph" v-model="companyValues[ph]" />
           <GenderRadio v-else-if="isGenderField(ph)" :name="'comp-' + ph" v-model="companyValues[ph]" />
           <input v-else type="text" :id="'comp-' + ph" v-model="companyValues[ph]" required>
         </div>
@@ -26,6 +27,7 @@
         <div v-for="ph in repPlaceholders" :key="'rep-' + ph" class="form-group">
           <label :for="'rep-' + ph">{{ formatLabel(ph) }}</label>
           <GenderRadio v-if="isGenderField(ph)" :name="'rep-' + ph" v-model="repValues[ph]" />
+          <ProvinceSelectInput v-else-if="isProvinceField(ph)" :input-id="'rep-' + ph" v-model="repValues[ph]" />
           <input v-else type="text" :id="'rep-' + ph" v-model="repValues[ph]" required>
         </div>
       </form>
@@ -67,11 +69,11 @@
               <input type="text" v-model="item.address" placeholder="Số nhà, đường, phường, tỉnh...">
             </div>
             <div class="form-group">
-              <label>Tỷ lệ % sở hữu vốn điều lệ</label>
+              <label>Tỷ lệ sở hữu vốn điều lệ dành cho công ty TNHH</label>
               <input type="text" v-model="item.tl" placeholder="Ví dụ: 50% hoặc 50">
             </div>
             <div class="form-group">
-              <label>Tỷ lệ % sở hữu cổ phần có quyền biểu quyết</label>
+              <label>Tỷ lệ % sở hữu cổ phần dành cho Công ty CP</label>
               <input type="text" v-model="item.tlcd" placeholder="Ví dụ: 50% hoặc 50">
             </div>
           </div>
@@ -98,7 +100,9 @@
       <form>
         <div v-for="ph in file.otherPlaceholders" :key="'other-' + i + '-' + ph" class="form-group">
           <label :for="'other-' + i + '-' + ph">{{ formatLabel(ph) }}</label>
-          <GenderRadio v-if="isGenderField(ph)" :name="'other-' + i + '-' + ph" v-model="file.formValues[ph]" />
+          <PhongDkkdInput v-if="ph === 'Phòng ĐKKD Tỉnh/TP' || ph === 'Cơ quan đăng ký kinh doanh cấp tỉnh'" :input-id="'other-' + i + '-' + ph" v-model="file.formValues[ph]" />
+          <ProvinceSelectInput v-else-if="isProvinceField(ph)" :input-id="'other-' + i + '-' + ph" v-model="file.formValues[ph]" />
+          <GenderRadio v-else-if="isGenderField(ph)" :name="'other-' + i + '-' + ph" v-model="file.formValues[ph]" />
           <input v-else type="text" :id="'other-' + i + '-' + ph" v-model="file.formValues[ph]" required>
         </div>
       </form>
@@ -131,7 +135,7 @@ import { checkExportBalance, deductExportFee } from '@/services/wallet';
 import FileExportFormatSelector from '@/components/FileExportFormatSelector.vue';
 import { exportFilesWithFormats } from '@/services/fileExportService';
 import { useAuth } from '@/stores/auth';
-import { autofillLoginPlaceholders } from '@/lib/loginPlaceholders';
+import { autofillLoginPlaceholders, isProvinceField } from '@/lib/loginPlaceholders';
 import { enforceTimesNewRoman } from '@/lib/fontHelper';
 import { isGenderField } from '@/lib/genderHelper';
 import { filterCshHuongLoiList } from '@/lib/cshHelper';
@@ -189,6 +193,13 @@ export default {
   },
 
   computed: {
+    hasAnyForm() {
+      return this.companyPlaceholders.length > 0
+        || this.repPlaceholders.length > 0
+        || this.authorizedPersonPlaceholders.length > 0
+        || this.files.some(f => (f.placeholders || []).length > 0)
+        || this.userInfoForm.length > 0;
+    },
     otherFilesWithPlaceholders() {
       return this.files
         .map(f => {
@@ -269,8 +280,9 @@ export default {
     // Nhận diện biến thuộc Thông tin Người đại diện PL
     isRepField(ph) {
       if (!ph) return false;
-      const s = String(ph).trim();
-      return (s.includes('đại diện') || s.includes('đại điện')) && !s.startsWith('Login_');
+      const s = String(ph).trim().toLowerCase();
+      if (s.startsWith('login_')) return false;
+      return s.includes('đại diện') || s.includes('đại điện');
     },
 
     // Nhận diện biến thuộc Người được ủy quyền
@@ -374,7 +386,17 @@ export default {
         // 2. Khối Người đại diện PL:
         const repList = allPlaceholders.filter(p => this.isRepField(p));
         // Thứ tự mong muốn: Họ tên, Giới tính, Sinh ngày, Số định danh, Địa chỉ
-        const repOrder = ['họ tên đại diện', 'giới tính đại diện', 'sinh ngày đại diện', 'số định danh cá nhân đại diện', 'địa chỉ của đại điện'];
+        const repOrder = [
+          'họ tên đại diện',
+          'giới tính đại diện',
+          'sinh ngày đại diện',
+          'ngày sinh đại diện',
+          'số định danh cá nhân đại diện',
+          'số định danh đại diện',
+          'địa chỉ của đại điện',
+          'địa chỉ của đại diện',
+          'địa chỉ đại diện'
+        ];
         repList.sort((a, b) => {
           const idxA = repOrder.indexOf(a.toLowerCase());
           const idxB = repOrder.indexOf(b.toLowerCase());
@@ -395,6 +417,16 @@ export default {
         this.authorizedPersonValues = {};
         this.authorizedPersonPlaceholders.forEach(k => {
           this.authorizedPersonValues[k] = isGenderField(k) ? 'Nam' : '';
+        });
+
+        // Prune: loại các key đã thuộc 3 khối ra khỏi formValues từng file (tránh trường rỗng trong file.formValues ghi đè đè lên khối dùng chung)
+        const blockKeys = new Set([...this.companyPlaceholders, ...this.repPlaceholders, ...this.authorizedPersonPlaceholders]);
+        this.files.forEach(f => {
+          const kept = f.placeholders.filter(k => !blockKeys.has(k));
+          const newFv = {};
+          kept.forEach(k => { newFv[k] = f.formValues[k] ?? ''; });
+          f.placeholders = kept;
+          f.formValues = newFv;
         });
 
         // Tự động điền các placeholder có tiền tố "Login_" từ user hiện tại
@@ -480,18 +512,7 @@ export default {
         const docs = buffers.map(buffer => this.createDoc(buffer));
 
         // Chuẩn bị danh sách listUser cho template có loop [[#listUser]]
-        const parseRate = (val) => {
-          if (!val) return 0;
-          const cleaned = String(val).replace(/,/g, '.').replace(/[^0-9.]/g, '');
-          return parseFloat(cleaned) || 0;
-        };
-
         const listUser = this.userInfoForm
-          .filter(item => {
-            const r1 = parseRate(item.tl);
-            const r2 = parseRate(item.tlcd);
-            return Math.max(r1, r2) >= 25;
-          })
           .map((item, idx) => ({
             stt: idx + 1,
             id: idx + 1,
@@ -537,6 +558,38 @@ export default {
             'tỉ lệ %': item.tl || '',
           }));
 
+        // Chuẩn hóa alias cho công ty và người đại diện để không bị lọt biến do lệch hoa/thường hay cách đặt tên
+        const companyAliases = {
+          'TÊN CÔNG TY': this.companyValues['TÊN CÔNG TY'] || this.companyValues['Tên công ty'] || this.companyValues['tên công ty'] || '',
+          'Tên công ty': this.companyValues['TÊN CÔNG TY'] || this.companyValues['Tên công ty'] || this.companyValues['tên công ty'] || '',
+          'tên công ty': this.companyValues['TÊN CÔNG TY'] || this.companyValues['Tên công ty'] || this.companyValues['tên công ty'] || '',
+          'Thành phố công ty': this.companyValues['Thành phố công ty'] || this.companyValues['thành phố công ty'] || this.companyValues['Tỉnh/TP công ty'] || '',
+          'thành phố công ty': this.companyValues['Thành phố công ty'] || this.companyValues['thành phố công ty'] || this.companyValues['Tỉnh/TP công ty'] || '',
+          'Phòng ĐKKD Tỉnh/TP': this.companyValues['Phòng ĐKKD Tỉnh/TP'] || this.companyValues['Cơ quan đăng ký kinh doanh cấp tỉnh'] || '',
+          'Cơ quan đăng ký kinh doanh cấp tỉnh': this.companyValues['Cơ quan đăng ký kinh doanh cấp tỉnh'] || this.companyValues['Phòng ĐKKD Tỉnh/TP'] || '',
+          'mã số thuế': this.companyValues['mã số thuế'] || this.companyValues['Mã số thuế'] || this.companyValues['MÃ SỐ THUẾ'] || '',
+          'Mã số thuế': this.companyValues['mã số thuế'] || this.companyValues['Mã số thuế'] || this.companyValues['MÃ SỐ THUẾ'] || '',
+          'Số điện thoại cty': this.companyValues['Số điện thoại cty'] || this.companyValues['số điện thoại cty'] || this.companyValues['Số điện thoại công ty'] || '',
+          'số điện thoại cty': this.companyValues['Số điện thoại cty'] || this.companyValues['số điện thoại cty'] || this.companyValues['Số điện thoại công ty'] || '',
+          'email công ty': this.companyValues['email công ty'] || this.companyValues['Email công ty'] || '',
+          'Email công ty': this.companyValues['email công ty'] || this.companyValues['Email công ty'] || '',
+        };
+
+        const repAliases = {
+          'Họ tên đại diện': this.repValues['Họ tên đại diện'] || this.repValues['họ tên đại diện'] || '',
+          'họ tên đại diện': this.repValues['Họ tên đại diện'] || this.repValues['họ tên đại diện'] || '',
+          'Giới tính đại diện': this.repValues['Giới tính đại diện'] || this.repValues['giới tính đại diện'] || 'Nam',
+          'giới tính đại diện': this.repValues['Giới tính đại diện'] || this.repValues['giới tính đại diện'] || 'Nam',
+          'Sinh ngày đại diện': this.repValues['Sinh ngày đại diện'] || this.repValues['sinh ngày đại diện'] || this.repValues['Ngày sinh đại diện'] || this.repValues['ngày sinh đại diện'] || '',
+          'sinh ngày đại diện': this.repValues['Sinh ngày đại diện'] || this.repValues['sinh ngày đại diện'] || this.repValues['Ngày sinh đại diện'] || this.repValues['ngày sinh đại diện'] || '',
+          'Số định danh cá nhân đại diện': this.repValues['Số định danh cá nhân đại diện'] || this.repValues['số định danh cá nhân đại diện'] || this.repValues['Số định danh đại diện'] || this.repValues['số định danh đại diện'] || '',
+          'số định danh cá nhân đại diện': this.repValues['Số định danh cá nhân đại diện'] || this.repValues['số định danh cá nhân đại diện'] || this.repValues['Số định danh đại diện'] || this.repValues['số định danh đại diện'] || '',
+          'Địa chỉ của đại điện': this.repValues['Địa chỉ của đại điện'] || this.repValues['địa chỉ của đại điện'] || this.repValues['Địa chỉ của đại diện'] || this.repValues['địa chỉ của đại diện'] || this.repValues['Địa chỉ đại diện'] || this.repValues['địa chỉ đại diện'] || '',
+          'địa chỉ của đại điện': this.repValues['Địa chỉ của đại điện'] || this.repValues['địa chỉ của đại điện'] || this.repValues['Địa chỉ của đại diện'] || this.repValues['địa chỉ của đại diện'] || this.repValues['Địa chỉ đại diện'] || this.repValues['địa chỉ đại diện'] || '',
+          'Địa chỉ của đại diện': this.repValues['Địa chỉ của đại điện'] || this.repValues['địa chỉ của đại điện'] || this.repValues['Địa chỉ của đại diện'] || this.repValues['địa chỉ của đại diện'] || this.repValues['Địa chỉ đại diện'] || this.repValues['địa chỉ đại diện'] || '',
+          'địa chỉ của đại diện': this.repValues['Địa chỉ của đại điện'] || this.repValues['địa chỉ của đại điện'] || this.repValues['Địa chỉ của đại diện'] || this.repValues['địa chỉ của đại diện'] || this.repValues['Địa chỉ đại diện'] || this.repValues['địa chỉ đại diện'] || '',
+        };
+
         // Flatten các biến thành viên theo dạng biến phẳng (tv1_*, tv2_*, Họ tên tv1...)
         const tvVariables = {};
         this.userInfoForm.forEach((item, index) => {
@@ -577,10 +630,12 @@ export default {
         const renderDataList = this.files.map((file) => {
           const isCshDoc = file.name && file.name.includes('DANH SÁCH CHỦ SỞ HỮU HƯỞNG LỢI');
           return {
-            ...this.companyValues,
-            ...this.repValues,
-            ...this.authorizedPersonValues,
             ...file.formValues,
+            ...this.companyValues,
+            ...companyAliases,
+            ...this.repValues,
+            ...repAliases,
+            ...this.authorizedPersonValues,
             ...tvVariables,
             listUser: isCshDoc ? listUserCsh : listUser,
           };
@@ -732,6 +787,10 @@ export default {
     extractDocId(url) {
       const match = url.match(/\/document\/d\/([a-zA-Z0-9-_]+)/);
       return match ? match[1] : null;
+    },
+
+    isProvinceField(ph) {
+      return isProvinceField(ph);
     },
   }
 };

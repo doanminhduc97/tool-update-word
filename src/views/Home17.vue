@@ -592,12 +592,12 @@ export default {
         };
 
         const renderDataList = this.files.map(file => ({
+          ...file.formValues,
           ...this.companyValues,
           ...this.oldOwnerValues,
           ...this.newOwnerValues,
           ...this.transferValues,
           ...this.authorizedPersonValues,
-          ...file.formValues,
           ...autoMapped,
         }));
 

@@ -335,11 +335,18 @@ export default {
 
         // Thu thập toàn bộ placeholder trên cả 4 file để chia khối
         const allSet = new Set();
-        arrays.forEach(arr => arr.forEach(k => allSet.add(k)));
+        arrays.forEach(arr => arr.forEach(k => {
+          // Thống nhất 'Cơ quan đăng ký kinh doanh cấp tỉnh' và 'Phòng ĐKKD Tỉnh/TP' làm 1 biến duy nhất
+          if (k.trim() === 'Cơ quan đăng ký kinh doanh cấp tỉnh') {
+            allSet.add('Phòng ĐKKD Tỉnh/TP');
+          } else {
+            allSet.add(k);
+          }
+        }));
         const allPlaceholders = [...allSet];
 
         // 1. Khối Công ty
-        const compList = allPlaceholders.filter(p => this.isCompanyField(p));
+        const compList = allPlaceholders.filter(p => this.isCompanyField(p) && p !== 'Cơ quan đăng ký kinh doanh cấp tỉnh');
         const compOrder = [
           'tên công ty',
           'mã số thuế',
@@ -395,7 +402,13 @@ export default {
         });
 
         // Prune: loại các key đã thuộc 3 khối ra khỏi formValues từng file (tránh trùng lặp / ghi đè)
-        const blockKeys = new Set([...this.companyPlaceholders, ...this.repPlaceholders, ...this.authorizedPersonPlaceholders]);
+        const blockKeys = new Set([
+          ...this.companyPlaceholders,
+          ...this.repPlaceholders,
+          ...this.authorizedPersonPlaceholders,
+          'Cơ quan đăng ký kinh doanh cấp tỉnh',
+          'Phòng ĐKKD Tỉnh/TP'
+        ]);
         this.files.forEach(f => {
           const kept = f.placeholders.filter(k => !blockKeys.has(k));
           const newFv = {};
@@ -496,12 +509,43 @@ export default {
 
         const docs = buffers.map(buffer => this.createDoc(buffer));
 
+        // Aliases chuẩn hóa cho công ty, Phòng ĐKKD và người đại diện
+        const phongDkkdVal = this.companyValues['Phòng ĐKKD Tỉnh/TP'] || this.companyValues['Cơ quan đăng ký kinh doanh cấp tỉnh'] || '';
+        const companyAliases = {
+          'TÊN CÔNG TY': this.companyValues['Tên công ty'] || this.companyValues['TÊN CÔNG TY'] || this.companyValues['tên công ty'] || '',
+          'Tên công ty': this.companyValues['Tên công ty'] || this.companyValues['TÊN CÔNG TY'] || this.companyValues['tên công ty'] || '',
+          'tên công ty': this.companyValues['Tên công ty'] || this.companyValues['TÊN CÔNG TY'] || this.companyValues['tên công ty'] || '',
+          'Phòng ĐKKD Tỉnh/TP': phongDkkdVal,
+          'Cơ quan đăng ký kinh doanh cấp tỉnh': phongDkkdVal,
+          'mã số thuế': this.companyValues['mã số thuế'] || this.companyValues['Mã số thuế'] || '',
+          'Mã số thuế': this.companyValues['mã số thuế'] || this.companyValues['Mã số thuế'] || '',
+          'Số điện thoại cty': this.companyValues['Số điện thoại cty'] || this.companyValues['số điện thoại cty'] || '',
+          'số điện thoại cty': this.companyValues['Số điện thoại cty'] || this.companyValues['số điện thoại cty'] || '',
+          'email cty': this.companyValues['email cty'] || this.companyValues['email công ty'] || this.companyValues['Email cty'] || this.companyValues['Email công ty'] || '',
+          'email công ty': this.companyValues['email công ty'] || this.companyValues['email cty'] || this.companyValues['Email công ty'] || this.companyValues['Email cty'] || '',
+        };
+
+        const repAliases = {
+          'Họ tên đại diện': this.repValues['Họ tên đại diện'] || this.repValues['họ tên đại diện'] || '',
+          'họ tên đại diện': this.repValues['Họ tên đại diện'] || this.repValues['họ tên đại diện'] || '',
+          'Giới tính đại diện': this.repValues['Giới tính đại diện'] || this.repValues['giới tính đại diện'] || 'Nam',
+          'giới tính đại diện': this.repValues['Giới tính đại diện'] || this.repValues['giới tính đại diện'] || 'Nam',
+          'Sinh ngày đại diện': this.repValues['Sinh ngày đại diện'] || this.repValues['sinh ngày đại diện'] || '',
+          'sinh ngày đại diện': this.repValues['Sinh ngày đại diện'] || this.repValues['sinh ngày đại diện'] || '',
+          'Số định danh cá nhân đại diện': this.repValues['Số định danh cá nhân đại diện'] || this.repValues['số định danh cá nhân đại diện'] || '',
+          'số định danh cá nhân đại diện': this.repValues['Số định danh cá nhân đại diện'] || this.repValues['số định danh cá nhân đại diện'] || '',
+          'Địa chỉ của đại điện': this.repValues['Địa chỉ của đại điện'] || this.repValues['địa chỉ của đại điện'] || this.repValues['Địa chỉ của đại diện'] || this.repValues['địa chỉ của đại diện'] || '',
+          'địa chỉ của đại điện': this.repValues['Địa chỉ của đại điện'] || this.repValues['địa chỉ của đại điện'] || this.repValues['Địa chỉ của đại diện'] || this.repValues['địa chỉ của đại diện'] || '',
+        };
+
         const renderDataList = this.files.map((file) => {
           return {
-            ...this.companyValues,
-            ...this.repValues,
-            ...this.authorizedPersonValues,
             ...file.formValues,
+            ...this.companyValues,
+            ...companyAliases,
+            ...this.repValues,
+            ...repAliases,
+            ...this.authorizedPersonValues,
           };
         });
 

@@ -240,6 +240,42 @@ Hệ thống TUW bao gồm 18 phân hệ tương ứng với 18 view chuyên bi�
      ```
   3. Gán trực tiếp giá trị đã tính toán (`exportCount: nextExportCount`, `balance: nextBalance`) vào câu lệnh `prisma.user.update`. Đảm bảo tương thích 100% với MongoDB BSON và không bao giờ bị đứng số liệu.
 
+### O. QUY TẮC BẢO TOÀN DỮ LIỆU FORM KHI MERGE & PRUNE FILE FORVALUES (CRITICAL FORM INTEGRITY RULE)
+- **Vấn đề nguy hiểm đã phát hiện**: Khi một view gom các biến dùng chung thành các khối (Khối Công ty, Khối Đại diện, Khối Người ủy quyền, Khối CSH...), nếu `file.formValues` của từng file con vẫn chứa các biến này và được spread sau cùng trong `renderDataList`:
+  ```javascript
+  return {
+    ...this.companyValues,
+    ...this.repValues,
+    ...file.formValues, // NGUY CƠ: Các trường rỗng trong file.formValues sẽ đè mất trắng dữ liệu đã nhập!
+  };
+  ```
+- **3 nguyên tắc bắt buộc phải tuân thủ trên mọi View hồ sơ**:
+  1. **Prune (Lọc sạch) khối chung khỏi `file.placeholders` và `file.formValues` ngay sau khi nạp file (`getFile`)**:
+     ```javascript
+     const blockKeys = new Set([...this.companyPlaceholders, ...this.repPlaceholders, ...this.authorizedPersonPlaceholders]);
+     this.files.forEach(f => {
+       const kept = f.placeholders.filter(k => !blockKeys.has(k));
+       const newFv = {};
+       kept.forEach(k => { newFv[k] = f.formValues[k] ?? ''; });
+       f.placeholders = kept;
+       f.formValues = newFv;
+     });
+     ```
+  2. **Thứ tự ưu tiên khi merge `renderData`**: Luôn đặt `...file.formValues` lên ĐẦU TIÊN, sau đó mới đến các khối giá trị thực tế do người dùng nhập (`this.companyValues`, `this.repValues`, `aliases...`), để giá trị người dùng nhập luôn có mức ưu tiên cao nhất, tuyệt đối không bị đè bởi chuỗi rỗng:
+     ```javascript
+     return {
+       ...file.formValues,
+       ...this.companyValues,
+       ...companyAliases,
+       ...this.repValues,
+       ...repAliases,
+       ...this.authorizedPersonValues,
+       ...tvVariables,
+       listUser: isCshDoc ? listUserCsh : listUser,
+     };
+     ```
+  3. **Luôn chuẩn hóa Aliases 2 chiều (Case-Insensitive & Variant Mapping)**: Các mẫu Word thường có sự chênh lệch cách đặt tên (`TÊN CÔNG TY` vs `Tên công ty`, `Thành phố công ty` vs `thành phố công ty`, `Họ tên đại diện` vs `họ tên đại diện`, `Địa chỉ của đại điện` vs `Địa chỉ của đại diện`, `Phòng ĐKKD Tỉnh/TP` vs `Cơ quan đăng ký kinh doanh cấp tỉnh`). Bắt buộc phải cung cấp object alias để dù template dùng biến nào cũng tự động nhận đủ 100% dữ liệu.
+
 ---
 
 ## 4. BẢNG PHÍ, VÍ VÀ TÍCH HỢP THANH TOÁN (PRICING & WALLET)

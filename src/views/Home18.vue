@@ -100,11 +100,11 @@
                 <input type="text" v-model="item.address" placeholder="Số nhà, đường, phường/xã, tỉnh/TP">
               </div>
               <div class="form-group">
-                <label>Tỷ lệ sở hữu vốn điều lệ (%)</label>
+                <label>Tỷ lệ sở hữu vốn điều lệ dành cho công ty TNHH</label>
                 <input type="text" v-model="item.tlvd" placeholder="Ví dụ: 100">
               </div>
               <div class="form-group">
-                <label>Tỷ lệ cổ phần có quyền biểu quyết (%)</label>
+                <label>Tỷ lệ % sở hữu cổ phần dành cho Công ty CP</label>
                 <input type="text" v-model="item.tlcp" placeholder="Ví dụ: 100">
               </div>
             </div>
@@ -558,12 +558,42 @@ export default {
         // Lọc CSH hưởng lợi đạt ngưỡng >= 25% cho file Danh Sách CSH Hưởng Lợi
         const listUserCsh = filterCshHuongLoiList(listUser, 'auto');
 
+        // Aliases 2 chiều cho Home18
+        const companyAliases = {
+          'TÊN CÔNG TY': this.companyValues['Tên công ty'] || this.companyValues['TÊN CÔNG TY'] || this.companyValues['tên công ty'] || '',
+          'Tên công ty': this.companyValues['Tên công ty'] || this.companyValues['TÊN CÔNG TY'] || this.companyValues['tên công ty'] || '',
+          'tên công ty': this.companyValues['Tên công ty'] || this.companyValues['TÊN CÔNG TY'] || this.companyValues['tên công ty'] || '',
+          'Thành phố công ty': this.companyValues['Thành phố công ty'] || this.companyValues['thành phố công ty'] || '',
+          'thành phố công ty': this.companyValues['Thành phố công ty'] || this.companyValues['thành phố công ty'] || '',
+          'Phòng ĐKKD Tỉnh/TP': this.companyValues['Phòng ĐKKD Tỉnh/TP'] || this.companyValues['Cơ quan đăng ký kinh doanh cấp tỉnh'] || '',
+          'Cơ quan đăng ký kinh doanh cấp tỉnh': this.companyValues['Cơ quan đăng ký kinh doanh cấp tỉnh'] || this.companyValues['Phòng ĐKKD Tỉnh/TP'] || '',
+          'mã số thuế': this.companyValues['mã số thuế'] || this.companyValues['Mã số thuế'] || '',
+          'Mã số thuế': this.companyValues['mã số thuế'] || this.companyValues['Mã số thuế'] || '',
+          'Số điện thoại cty': this.companyValues['Số điện thoại cty'] || this.companyValues['số điện thoại cty'] || '',
+          'số điện thoại cty': this.companyValues['Số điện thoại cty'] || this.companyValues['số điện thoại cty'] || '',
+          'email công ty': this.companyValues['email công ty'] || this.companyValues['Email công ty'] || '',
+          'Email công ty': this.companyValues['email công ty'] || this.companyValues['Email công ty'] || '',
+        };
+
+        const repAliases = {
+          'Họ tên đại diện': this.repValues['Họ tên đại diện'] || this.repValues['họ tên đại diện'] || '',
+          'họ tên đại diện': this.repValues['Họ tên đại diện'] || this.repValues['họ tên đại diện'] || '',
+          'Giới tính đại diện': this.repValues['Giới tính đại diện'] || this.repValues['giới tính đại diện'] || 'Nam',
+          'giới tính đại diện': this.repValues['Giới tính đại diện'] || this.repValues['giới tính đại diện'] || 'Nam',
+          'Sinh ngày đại diện': this.repValues['Sinh ngày đại diện'] || this.repValues['sinh ngày đại diện'] || '',
+          'sinh ngày đại diện': this.repValues['Sinh ngày đại diện'] || this.repValues['sinh ngày đại diện'] || '',
+          'Số định danh cá nhân đại diện': this.repValues['Số định danh cá nhân đại diện'] || this.repValues['số định danh cá nhân đại diện'] || '',
+          'số định danh cá nhân đại diện': this.repValues['Số định danh cá nhân đại diện'] || this.repValues['số định danh cá nhân đại diện'] || '',
+        };
+
         const renderDataList = this.files.map(file => ({
+          ...file.formValues,
           ...this.companyValues,
+          ...companyAliases,
           ...this.companyAddressValues,
           ...this.repValues,
+          ...repAliases,
           ...this.authorizedPersonValues,
-          ...file.formValues,
           listUser: this.isCshListFile(file) ? listUserCsh : listUser,
         }));
 
