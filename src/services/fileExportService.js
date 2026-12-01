@@ -57,7 +57,7 @@ export function sanitizeDocxXmlForWasm(zip) {
  * @returns {Promise<Blob>}
  */
 export async function convertDocxToPdfBlob(docxData, fileName = 'document') {
-  const converterUrl = import.meta.env.VITE_PDF_CONVERTER_URL;
+  const converterUrl = import.meta.env.VITE_PDF_CONVERTER_URL || 'https://wut-pdf-converter.onrender.com';
 
   // Đảm bảo dữ liệu dạng Blob
   let docxBlob;
@@ -69,7 +69,7 @@ export async function convertDocxToPdfBlob(docxData, fileName = 'document') {
     });
   }
 
-  // 1. Ưu tiên số 1: Microservice Render.com (nếu có cấu hình VITE_PDF_CONVERTER_URL)
+  // 1. Ưu tiên số 1: Microservice Render.com (LibreOffice engine)
   if (converterUrl) {
     try {
       const endpoint = `${converterUrl.replace(/\/+$/, '')}/convert`;
@@ -88,7 +88,9 @@ export async function convertDocxToPdfBlob(docxData, fileName = 'document') {
 
   // 2. Ưu tiên số 2: Backend nội bộ (/api/convert/docx-to-pdf)
   try {
-    const res = await fetch('/api/convert/docx-to-pdf', {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || '';
+    const endpoint = apiBase ? `${apiBase.replace(/\/+$/, '')}/api/convert/docx-to-pdf` : '/api/convert/docx-to-pdf';
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/octet-stream' },
       body: docxBlob,

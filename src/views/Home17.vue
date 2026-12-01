@@ -364,16 +364,22 @@ export default {
 
         // Thu thập toàn bộ placeholder trên tất cả các file để chia khối
         const allSet = new Set();
-        arrays.forEach(arr => arr.forEach(k => allSet.add(k)));
+        arrays.forEach(arr => arr.forEach(k => {
+          if (k.trim() === 'Cơ quan đăng ký kinh doanh cấp tỉnh') {
+            allSet.add('Phòng ĐKKD Tỉnh/TP');
+          } else {
+            allSet.add(k);
+          }
+        }));
         const allPlaceholders = [...allSet];
 
         // 1. Khối Công ty
-        const compList = allPlaceholders.filter(p => this.isCompanyField(p));
+        const compList = allPlaceholders.filter(p => this.isCompanyField(p) && p !== 'Cơ quan đăng ký kinh doanh cấp tỉnh');
         const compOrder = [
           'tên công ty',
           'mã số doanh nghiệp',
           'tỉnh công ty',
-          'cơ quan đăng ký kinh doanh cấp tỉnh',
+          'phòng đkkd tỉnh/tp',
           'số hđ',
           'địa chỉ công ty',
           'số nhà công ty',
@@ -575,7 +581,11 @@ export default {
           cshMoi['Phường CSH mới'],
           cshMoi['Tỉnh CSH mới'],
         ].filter(Boolean).join(', ');
+        const coQuanDkkdVal = this.companyValues['Cơ quan đăng ký kinh doanh cấp tỉnh'] || this.companyValues['Phòng ĐKKD Tỉnh/TP'] || '';
         const autoMapped = {
+          // Đồng bộ Cơ quan ĐKKD cấp tỉnh và Phòng ĐKKD Tỉnh/TP
+          'Cơ quan đăng ký kinh doanh cấp tỉnh': coQuanDkkdVal,
+          'Phòng ĐKKD Tỉnh/TP': coQuanDkkdVal,
           // Tên công ty: template dùng cả "TÊN CÔNG TY" lẫn "Tên công ty"
           'Tên công ty': this.companyValues['TÊN CÔNG TY'] || this.companyValues['Tên công ty'] || '',
           // Đồng bộ cả 2 alias CSH cũ & Bên chuyển nhượng
