@@ -222,8 +222,8 @@ export function isProvinceField(key) {
 export function autofillLoginPlaceholders(formTarget, user) {
   if (!formTarget || !user) return
 
-  // Tự động tìm Phòng ĐKKD mặc định từ địa chỉ người dùng nếu form có trường này
-  const matchedDkkd = findBestMatchingPhongDkkd(user.address)
+  // Tự động tìm Phòng ĐKKD mặc định từ Tỉnh/TP làm việc (ưu tiên) hoặc địa chỉ người dùng
+  const matchedDkkd = findBestMatchingPhongDkkd(user.provinceCity) || findBestMatchingPhongDkkd(user.address)
   // Tỉnh/Thành phố làm việc của user (ưu tiên) hoặc suy ra từ địa chỉ
   const userProvince = user.provinceCity || findBestMatchingProvince(user.address)
 
