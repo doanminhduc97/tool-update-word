@@ -5,70 +5,24 @@
     <div class="card common-card" style="margin-bottom: 24px; text-align: center;">
       <h2 style="font-size: 1.25rem; font-weight: 700; color: #0284c7;">Hồ sơ đăng ký kinh doanh 1 thành viên</h2>
     </div>
-  <section v-if="placeholdersCommon.length" class="card common-card">
-    <h3 class="title-form">Thông Tin Chung</h3>
-    <div class="common-cols">
-      <div>
-        <h4 class="sub-title">Thông Tin Công ty</h4>
-        <form>
-          <div v-for="ph in placeholdersCommon.slice(0, 10)" :key="'c1-' + ph" class="form-group">
-            <label :for="'c1-' + ph">{{ formatLabel(ph, 'c1') }}</label>
-            <PhongDkkdInput v-if="ph === 'Phòng ĐKKD Tỉnh/TP'" :input-id="'c1-' + ph" v-model="formValuesCommon[ph]" />
-            <GenderRadio v-else-if="isGenderField(ph)" :name="'c1-' + ph" v-model="formValuesCommon[ph]" />
-            <input v-else type="text" :id="'c1-' + ph" v-model="formValuesCommon[ph]" required>
-          </div>
-        </form>
-      </div>
-      <div>
-        <h4 class="sub-title">Thông Tin Chủ sở hữu</h4>
-        <form>
-          <div v-for="ph in placeholdersCommon.slice(10)" :key="'c2-' + ph" class="form-group">
-            <label :for="'c2-' + ph">{{ formatLabel(ph, 'c2') }}</label>
-            <PhongDkkdInput v-if="ph === 'Phòng ĐKKD Tỉnh/TP'" :input-id="'c2-' + ph" v-model="formValuesCommon[ph]" />
-            <GenderRadio v-else-if="isGenderField(ph)" :name="'c2-' + ph" v-model="formValuesCommon[ph]" />
-            <input v-else type="text" :id="'c2-' + ph" v-model="formValuesCommon[ph]" required>
-          </div>
-        </form>
-      </div>
-    </div>
-  </section>
-  <section v-if="placeholders.length" class="card file-card">
-    <h3 class="title-form">Thông Tin File (Điều lệ.docx)</h3>
+  <section v-if="companyPlaceholders.length" class="card common-card">
+    <h3 class="title-form">Thông Tin Công Ty</h3>
     <form>
-      <div v-for="ph in placeholders" :key="'f0-' + ph" class="form-group">
-        <label :for="'f0-' + ph">{{ formatLabel(ph, 'f0') }}</label>
-        <GenderRadio v-if="isGenderField(ph)" :name="'f0-' + ph" v-model="formValues[ph]" />
-        <input v-else type="text" :id="'f0-' + ph" v-model="formValues[ph]" required>
+      <div v-for="ph in companyPlaceholders" :key="'comp-' + ph" class="form-group">
+        <label :for="'comp-' + ph">{{ formatLabel(ph, 'c1') }}</label>
+        <PhongDkkdInput v-if="ph === 'Phòng ĐKKD Tỉnh/TP' || ph === 'Cơ quan đăng ký kinh doanh cấp tỉnh'" :input-id="'comp-' + ph" v-model="companyValues[ph]" />
+        <GenderRadio v-else-if="isGenderField(ph)" :name="'comp-' + ph" v-model="companyValues[ph]" />
+        <input v-else type="text" :id="'comp-' + ph" v-model="companyValues[ph]" required>
       </div>
     </form>
   </section>
-  <section v-if="placeholders2.length" class="card file-card">
-    <h3 class="title-form">Thông Tin File (GĐN đăng ký doanh nghiệp.docx)</h3>
+  <section v-if="ownerPlaceholders.length" class="card common-card">
+    <h3 class="title-form">Thông Tin Chủ Sở Hữu &amp; Đại Diện Pháp Luật</h3>
     <form>
-      <div v-for="ph in placeholders2" :key="'f1-' + ph" class="form-group">
-        <label :for="'f1-' + ph">{{ formatLabel(ph, 'f1') }}</label>
-        <GenderRadio v-if="isGenderField(ph)" :name="'f1-' + ph" v-model="formValues2[ph]" />
-        <input v-else type="text" :id="'f1-' + ph" v-model="formValues2[ph]" required>
-      </div>
-    </form>
-  </section>
-  <section v-if="placeholders3.length" class="card file-card">
-    <h3 class="title-form">Thông Tin File (Giấy ủy quyền.docx)</h3>
-    <form>
-      <div v-for="ph in placeholders3" :key="'f2-' + ph" class="form-group">
-        <label :for="'f2-' + ph">{{ formatLabel(ph, 'f2') }}</label>
-        <GenderRadio v-if="isGenderField(ph)" :name="'f2-' + ph" v-model="formValues3[ph]" />
-        <input v-else type="text" :id="'f2-' + ph" v-model="formValues3[ph]" required>
-      </div>
-    </form>
-  </section>
-  <section v-if="placeholders4.length" class="card file-card">
-    <h3 class="title-form">Thông Tin File (DANH SÁCH CHỦ SỞ HỮU HƯỞNG LỢI CỦA DOANH NGHIỆP.docx)</h3>
-    <form>
-      <div v-for="ph in placeholders4" :key="'f3-' + ph" class="form-group">
-        <label :for="'f3-' + ph">{{ formatLabel(ph, 'f3') }}</label>
-        <GenderRadio v-if="isGenderField(ph)" :name="'f3-' + ph" v-model="formValues4[ph]" />
-        <input v-else type="text" :id="'f3-' + ph" v-model="formValues4[ph]" required>
+      <div v-for="ph in ownerPlaceholders" :key="'owner-' + ph" class="form-group">
+        <label :for="'owner-' + ph">{{ formatLabel(ph, 'c2') }}</label>
+        <GenderRadio v-if="isGenderField(ph)" :name="'owner-' + ph" v-model="ownerValues[ph]" />
+        <input v-else type="text" :id="'owner-' + ph" v-model="ownerValues[ph]" required>
       </div>
     </form>
   </section>
@@ -104,6 +58,27 @@
         <label class="checkbox-item" for="nngd">Ngành Nghề Giáo Dục</label>
       </div>
     </div>
+  </section>
+  <section v-if="authorizedPersonPlaceholders.length" class="card common-card">
+    <h3 class="title-form">Thông Tin Người Được Ủy Quyền</h3>
+    <form>
+      <div v-for="ph in authorizedPersonPlaceholders" :key="'auth-' + ph" class="form-group">
+        <label :for="'auth-' + ph">{{ formatLabel(ph, 'c1') }}</label>
+        <GenderRadio v-if="isGenderField(ph)" :name="'auth-' + ph" v-model="authorizedPersonValues[ph]" />
+        <input v-else type="text" :id="'auth-' + ph" v-model="authorizedPersonValues[ph]" required>
+      </div>
+    </form>
+  </section>
+  <section v-for="(file, i) in otherFilesWithPlaceholders" :key="file.name" class="card file-card">
+    <h3 class="title-form">Thông Tin File ({{ file.name }})</h3>
+    <form>
+      <div v-for="ph in file.otherPlaceholders" :key="'other-' + i + '-' + ph" class="form-group">
+        <label :for="'other-' + i + '-' + ph">{{ formatLabel(ph, file.type) }}</label>
+        <PhongDkkdInput v-if="ph === 'Phòng ĐKKD Tỉnh/TP' || ph === 'Cơ quan đăng ký kinh doanh cấp tỉnh'" :input-id="'other-' + i + '-' + ph" v-model="file.formValues[ph]" />
+        <GenderRadio v-else-if="isGenderField(ph)" :name="'other-' + i + '-' + ph" v-model="file.formValues[ph]" />
+        <input v-else type="text" :id="'other-' + i + '-' + ph" v-model="file.formValues[ph]" required>
+      </div>
+    </form>
   </section>
   <FileExportFormatSelector
     v-if="placeholdersCommon.length"
@@ -170,6 +145,12 @@ export default {
       placeholders3: [],
       placeholders4: [],
       placeholdersCommon: [],
+      companyPlaceholders: [],
+      companyValues: {},
+      ownerPlaceholders: [],
+      ownerValues: {},
+      authorizedPersonPlaceholders: [],
+      authorizedPersonValues: {},
       formValues: {},
       formValues2: {},
       formValues3: {},
@@ -194,7 +175,86 @@ export default {
   async mounted() {
     await this.loadData();
   },
+  computed: {
+    otherFilesWithPlaceholders() {
+      const files = [
+        { name: 'Điều lệ.docx', type: 'f0', placeholders: this.placeholders, formValues: this.formValues },
+        { name: 'GĐN đăng ký doanh nghiệp.docx', type: 'f1', placeholders: this.placeholders2, formValues: this.formValues2 },
+        { name: 'Giấy ủy quyền.docx', type: 'f2', placeholders: this.placeholders3, formValues: this.formValues3 },
+        { name: 'DANH SÁCH CHỦ SỞ HỮU HƯỞNG LỢI CỦA DOANH NGHIỆP.docx', type: 'f3', placeholders: this.placeholders4, formValues: this.formValues4 },
+      ];
+      return files
+        .map(f => ({
+          ...f,
+          otherPlaceholders: (f.placeholders || []).filter(ph =>
+            !this.isCompanyField(ph) &&
+            !this.isOwnerField(ph) &&
+            !this.isLoginField(ph) &&
+            !this.isExcludedField(ph)
+          ),
+        }))
+        .filter(f => f.otherPlaceholders.length > 0);
+    },
+  },
   methods: {
+    sortCompanyPlaceholders(list) {
+      const getPriority = (ph) => {
+        const s = String(ph).trim().toLowerCase();
+        if (s.includes('tên công ty')) return 1;
+        if (s.includes('tên tiếng anh')) return 2;
+        if (s.includes('tên viết tắt')) return 3;
+        if (s.includes('mã số thuế') || s.includes('mst')) return 4;
+        if (s.includes('email')) return 5;
+        if (s.includes('điện thoại') || s.includes('sdt') || s.includes('sđt')) return 6;
+        if (s.includes('số nhà')) return 7;
+        if (s.includes('phường') || s.includes('xã')) return 8;
+        if (s.includes('quận') || s.includes('huyện')) return 9;
+        if (s.includes('tỉnh') && !s.includes('phòng đkkd') && !s.includes('cơ quan')) return 10;
+        if (s.includes('địa chỉ')) return 11;
+        if (s.includes('phòng đkkd') || s.includes('cơ quan đăng ký')) return 12;
+        if (s.includes('vốn điều lệ') && s.includes('số')) return 13;
+        if (s.includes('vốn điều lệ') && s.includes('chữ')) return 14;
+        if (s.includes('vốn điều lệ')) return 15;
+        return 20;
+      };
+      return [...list].sort((a, b) => getPriority(a) - getPriority(b));
+    },
+    isExcludedField(ph) {
+      if (!ph) return true;
+      const t = String(ph).trim();
+      return ['#d', 'id', 'name', 'code', '/d', 'TÊN CÔNG TY'].includes(t);
+    },
+    isCompanyField(ph) {
+      if (!ph) return false;
+      const s = String(ph).trim().toLowerCase();
+      if (s.includes('đại diện') || s.includes('đại điện') || s.includes('chủ tịch') || s.includes('csh') || s.includes('chs_') || s.includes('chủ sở hữu') || s.startsWith('login_')) {
+        return false;
+      }
+      if (this.isExcludedField(ph)) return false;
+      return (
+        s.startsWith('ct_') ||
+        s.includes('công ty') ||
+        s.includes('cty') ||
+        s.includes('mã số thuế') ||
+        s.includes('mst') ||
+        s.includes('doanh nghiệp') ||
+        s.includes('phòng đkkd') ||
+        s.includes('cơ quan đăng ký') ||
+        s.includes('vốn điều lệ') ||
+        s.includes('điện thoại') ||
+        s.includes('email')
+      );
+    },
+    isOwnerField(ph) {
+      if (!ph) return false;
+      const s = String(ph).trim().toLowerCase();
+      if (s.startsWith('login_') || this.isExcludedField(ph)) return false;
+      return s.includes('csh') || s.includes('chs_') || s.includes('chủ sở hữu') || s.includes('đại diện') || s.includes('đại điện') || s.includes('chủ tịch');
+    },
+    isLoginField(ph) {
+      if (!ph) return false;
+      return String(ph).startsWith('Login_');
+    },
     async loadData() {
       this.pageLoading = true;
       this.pageError = null;
@@ -235,31 +295,46 @@ export default {
       });
     },
 
-    formatLabel(ph, type) {
+    formatLabel(ph) {
       if (!ph) return ''
-      let s = String(ph).trim()
+      let s = String(ph).trim().replace(/^\d+\.\s*/, '')
       if (s.startsWith('Login_')) {
         return s.slice(6).trim()
+      }
+      if (s.startsWith('ct_ct ')) {
+        const raw = s.slice(6).trim()
+        if (raw) {
+          if (raw.toLowerCase() === 'tỉnh') return 'Tỉnh/TP (Công ty)'
+          return raw.charAt(0).toUpperCase() + raw.slice(1) + ' (Công ty)'
+        }
       }
       if (s.startsWith('ct_')) {
         const raw = s.slice(3).trim()
         if (raw) {
-          const capitalized = raw.charAt(0).toUpperCase() + raw.slice(1)
-          return capitalized + ' (Công ty)'
+          if (raw.toLowerCase() === 'tỉnh') return 'Tỉnh/TP (Công ty)'
+          return raw.charAt(0).toUpperCase() + raw.slice(1) + ' (Công ty)'
+        }
+      }
+      if (/\bcsh\b|\bchs\b|csh_|chs_/i.test(s) && !s.toLowerCase().includes('csh cũ')) {
+        const raw = s.replace(/(csh_|chs_|\bcsh\b|\bchs\b)/gi, '').replace(/\s+/g, ' ').trim()
+        if (raw) {
+          return raw.charAt(0).toUpperCase() + raw.slice(1) + ' (Chủ sở hữu)'
+        }
+      }
+      if (s.startsWith('ddpl_')) {
+        const raw = s.slice(5).trim()
+        if (raw) {
+          return raw.charAt(0).toUpperCase() + raw.slice(1) + ' (Đại diện PL)'
         }
       }
       if (s.startsWith('CSH cũ_')) {
         const raw = s.slice(7).trim()
         if (raw) {
-          const capitalized = raw.charAt(0).toUpperCase() + raw.slice(1)
-          return capitalized + ' (CSH cũ)'
+          return raw.charAt(0).toUpperCase() + raw.slice(1) + ' (CSH cũ)'
         }
       }
       if (s.toLowerCase() === 'họ tên csh cũ') {
         return 'Họ tên (CSH cũ)'
-      }
-      if (type === 'c1' || type === 'c2' || type === 'f0' || type === 'f1') {
-        return s.includes('ct_ct') ? s.slice(5) : s.slice(4)
       }
       return s
     },
@@ -327,7 +402,31 @@ export default {
 
         // Tự động điền các placeholder có tiền tố "Login_" từ user hiện tại
         const currentUser = useAuth().state.user;
+        const allPlaceholders = [...new Set([...uniq, ...uniq2, ...uniq3, ...uniq4])]
+          .filter(p => !this.isExcludedField(p));
+
+        this.companyPlaceholders = this.sortCompanyPlaceholders(allPlaceholders.filter(p => this.isCompanyField(p)));
+        this.companyValues = {};
+        this.companyPlaceholders.forEach(k => {
+          this.companyValues[k] = isGenderField(k) ? 'Nam' : '';
+        });
+
+        this.ownerPlaceholders = allPlaceholders.filter(p => this.isOwnerField(p));
+        this.ownerValues = {};
+        this.ownerPlaceholders.forEach(k => {
+          this.ownerValues[k] = isGenderField(k) ? 'Nam' : '';
+        });
+
+        this.authorizedPersonPlaceholders = allPlaceholders.filter(p => this.isLoginField(p));
+        this.authorizedPersonValues = {};
+        this.authorizedPersonPlaceholders.forEach(k => {
+          this.authorizedPersonValues[k] = isGenderField(k) ? 'Nam' : '';
+        });
+
         if (currentUser) {
+          autofillLoginPlaceholders(this.companyValues, currentUser);
+          autofillLoginPlaceholders(this.ownerValues, currentUser);
+          autofillLoginPlaceholders(this.authorizedPersonValues, currentUser);
           autofillLoginPlaceholders(this.formValuesCommon, currentUser);
           autofillLoginPlaceholders(this.formValues, currentUser);
           autofillLoginPlaceholders(this.formValues2, currentUser);
@@ -398,11 +497,20 @@ export default {
       };
     },
     resetAll() {
+      Object.keys(this.companyValues).forEach(k => (this.companyValues[k] = isGenderField(k) ? 'Nam' : ''));
+      Object.keys(this.ownerValues).forEach(k => (this.ownerValues[k] = isGenderField(k) ? 'Nam' : ''));
+      Object.keys(this.authorizedPersonValues).forEach(k => (this.authorizedPersonValues[k] = isGenderField(k) ? 'Nam' : ''));
       Object.keys(this.formValues).forEach(k => this.formValues[k]='');
       Object.keys(this.formValues2).forEach(k => this.formValues2[k]='');
       Object.keys(this.formValues3).forEach(k => this.formValues3[k]='');
       Object.keys(this.formValues4).forEach(k => this.formValues4[k]='');
       Object.keys(this.formValuesCommon).forEach(k => this.formValuesCommon[k]='');
+      const currentUser = useAuth().state.user;
+      if (currentUser) {
+        autofillLoginPlaceholders(this.companyValues, currentUser);
+        autofillLoginPlaceholders(this.ownerValues, currentUser);
+        autofillLoginPlaceholders(this.authorizedPersonValues, currentUser);
+      }
       this.nngd = false;
       this.nncxcq = false;
       this.nnth = false;
@@ -415,6 +523,25 @@ export default {
     async applyChanges() {
       const loading = document.getElementById("loading-overlay");
       loading.style.display = "flex";
+      const mergedBlockValues = {
+        ...this.companyValues,
+        ...this.ownerValues,
+        ...this.authorizedPersonValues,
+      };
+      for (const key in mergedBlockValues) {
+        if (this.uniq.indexOf(key) !== -1) {
+          this.formValues[key] = mergedBlockValues[key];
+        }
+        if (this.uniq2.indexOf(key) !== -1) {
+          this.formValues2[key] = mergedBlockValues[key];
+        }
+        if (this.uniq3.indexOf(key) !== -1) {
+          this.formValues3[key] = mergedBlockValues[key];
+        }
+        if (this.uniq4.indexOf(key) !== -1) {
+          this.formValues4[key] = mergedBlockValues[key];
+        }
+      }
       for (const key in this.formValuesCommon) {
         if (this.uniq.indexOf(key) !== -1) {
           this.formValues[key] = this.formValuesCommon[key];
@@ -430,10 +557,43 @@ export default {
         }
       }
 
-      // Tự động gán Tên Công Ty từ Thông Tin Chung vào Giấy ủy quyền
-      if (this.formValuesCommon['ct_ct TÊN CÔNG TY']) {
+      // Tự động gán Tên Công Ty, Email, SĐT từ Thông Tin Chung vào Giấy ủy quyền (phòng trường hợp khác tên biến)
+      if (this.companyValues['ct_ct TÊN CÔNG TY']) {
+        this.formValues3['TÊN CÔNG TY'] = this.companyValues['ct_ct TÊN CÔNG TY'];
+      } else if (this.formValuesCommon['ct_ct TÊN CÔNG TY']) {
         this.formValues3['TÊN CÔNG TY'] = this.formValuesCommon['ct_ct TÊN CÔNG TY'];
       }
+      if (!this.formValues3['email công ty'] && (this.companyValues['Email (Công ty)'] || this.companyValues['ct_ct Email'])) {
+        this.formValues3['email công ty'] = this.companyValues['Email (Công ty)'] || this.companyValues['ct_ct Email'];
+      }
+      if (!this.formValues3['ct_ct Email'] && (this.companyValues['Email (Công ty)'] || this.companyValues['email công ty'])) {
+        this.formValues3['ct_ct Email'] = this.companyValues['Email (Công ty)'] || this.companyValues['email công ty'];
+      }
+      if (!this.formValues3['Số điện thoại cty'] && (this.companyValues['Số điện thoại (Công ty)'] || this.companyValues['ct_ct Điện thoại'])) {
+        this.formValues3['Số điện thoại cty'] = this.companyValues['Số điện thoại (Công ty)'] || this.companyValues['ct_ct Điện thoại'];
+      }
+      if (!this.formValues3['ct_ct Điện thoại'] && (this.companyValues['Số điện thoại (Công ty)'] || this.companyValues['Số điện thoại cty'])) {
+        this.formValues3['ct_ct Điện thoại'] = this.companyValues['Số điện thoại (Công ty)'] || this.companyValues['Số điện thoại cty'];
+      }
+
+      // Đồng bộ bổ sung cho cả 4 file nếu key có sai khác nhẹ (khoảng trắng / hoa thường / tiền tố ct_ vs ct_ct)
+      const normKey = (k) => String(k || '').trim().toLowerCase().replace(/^ct_ct\s+/, 'ct_');
+      const normMap = new Map();
+      Object.entries(mergedBlockValues).forEach(([k, v]) => {
+        if (v !== undefined && v !== '') normMap.set(normKey(k), v);
+      });
+      [
+        [this.uniq, this.formValues],
+        [this.uniq2, this.formValues2],
+        [this.uniq3, this.formValues3],
+        [this.uniq4, this.formValues4],
+      ].forEach(([keys, target]) => {
+        (keys || []).forEach((k) => {
+          if (!target[k] && normMap.has(normKey(k))) {
+            target[k] = normMap.get(normKey(k));
+          }
+        });
+      });
       // if (!this.placeholders.length) return;
       this.updating = true;
       try {
