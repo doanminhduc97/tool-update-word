@@ -5,54 +5,28 @@
     <div class="card common-card" style="margin-bottom: 24px; text-align: center;">
       <h2 style="font-size: 1.25rem; font-weight: 700; color: #0284c7;">Hồ sơ thành lập công ty cổ phần</h2>
     </div>
-  <section v-show="placeholdersCommon.length" class="card common-card">
-    <h3 class="title-form">Thông Tin Chung Của Các File</h3>
+  <section v-if="companyPlaceholders.length" class="card common-card">
+    <h3 class="title-form">Thông Tin Công Ty</h3>
     <form>
-      <div v-for="ph in placeholdersCommon" :key="'c-' + ph" class="form-group">
-        <label :for="'c-' + ph">{{ formatLabel(ph, 'c') }}</label>
-        <PhongDkkdInput v-if="ph === 'Phòng ĐKKD Tỉnh/TP'" :input-id="'c-' + ph" v-model="formValuesCommon[ph]" />
-        <GenderRadio v-else-if="isGenderField(ph)" :name="'c-' + ph" v-model="formValuesCommon[ph]" />
-        <input v-else type="text" :id="'c-' + ph" v-model="formValuesCommon[ph]" required>
+      <div v-for="ph in companyPlaceholders" :key="'comp-' + ph" class="form-group">
+        <label :for="'comp-' + ph">{{ formatLabel(ph, 'c') }}</label>
+        <PhongDkkdInput v-if="ph === 'Phòng ĐKKD Tỉnh/TP' || ph === 'Cơ quan đăng ký kinh doanh cấp tỉnh'" :input-id="'comp-' + ph" v-model="companyValues[ph]" />
+        <GenderRadio v-else-if="isGenderField(ph)" :name="'comp-' + ph" v-model="companyValues[ph]" />
+        <input v-else type="text" :id="'comp-' + ph" v-model="companyValues[ph]" required>
       </div>
     </form>
   </section>
-  <section v-show="placeholders.length" class="card file-card">
-    <h3 class="title-form">Thông Tin File (Điều lệ.docx)</h3>
+  <section v-if="repPlaceholders.length" class="card common-card">
+    <div class="card-head">
+      <h3 class="title-form">Thông Tin Người Đại Diện Pháp Luật &amp; Chủ Tịch HĐQT</h3>
+      <button type="button" @click="copyRepToShareholder" class="btn-add">Copy sang cổ đông</button>
+    </div>
+    <p class="cccd-hint" style="color: #dc2626;">Nếu Người đại diện pháp luật / Chủ tịch HĐQT đồng thời là cổ đông công ty, bấm <b>Copy sang cổ đông</b> để điền nhanh thông tin.</p>
     <form>
-      <div v-for="ph in placeholders" :key="'f0-' + ph" class="form-group">
-        <label :for="'f0-' + ph">{{ formatLabel(ph, 'f0') }}</label>
-        <GenderRadio v-if="isGenderField(ph)" :name="'f0-' + ph" v-model="formValues[ph]" />
-        <input v-else type="text" :id="'f0-' + ph" v-model="formValues[ph]" required>
-      </div>
-    </form>
-  </section>
-  <section v-show="placeholders2.length" class="card file-card">
-    <h3 class="title-form">Thông Tin File (GĐN đăng ký doanh nghiệp.docx)</h3>
-    <form>
-      <div v-for="ph in placeholders2" :key="'f1-' + ph" class="form-group">
-        <label :for="'f1-' + ph">{{ formatLabel(ph, 'f1') }}</label>
-        <GenderRadio v-if="isGenderField(ph)" :name="'f1-' + ph" v-model="formValues2[ph]" />
-        <input v-else type="text" :id="'f1-' + ph" v-model="formValues2[ph]" required>
-      </div>
-    </form>
-  </section>
-  <section v-show="placeholders3.length" class="card file-card">
-    <h3 class="title-form">Thông Tin File (Giấy ủy quyền.docx)</h3>
-    <form>
-      <div v-for="ph in placeholders3" :key="'f2-' + ph" class="form-group">
-        <label :for="'f2-' + ph">{{ formatLabel(ph, 'f2') }}</label>
-        <GenderRadio v-if="isGenderField(ph)" :name="'f2-' + ph" v-model="formValues3[ph]" />
-        <input v-else type="text" :id="'f2-' + ph" v-model="formValues3[ph]" required>
-      </div>
-    </form>
-  </section>
-  <section v-show="placeholders4.length" class="card file-card">
-    <h3 class="title-form">Thông Tin File (DANH SÁCH CHỦ SỞ HỮU HƯỞNG LỢI CỦA DOANH NGHIỆP.docx)</h3>
-    <form>
-      <div v-for="ph in placeholders4" :key="'f3-' + ph" class="form-group">
-        <label :for="'f3-' + ph">{{ formatLabel(ph, 'f3') }}</label>
-        <GenderRadio v-if="isGenderField(ph)" :name="'f3-' + ph" v-model="formValues4[ph]" />
-        <input v-else type="text" :id="'f3-' + ph" v-model="formValues4[ph]" required>
+      <div v-for="ph in repPlaceholders" :key="'rep-' + ph" class="form-group">
+        <label :for="'rep-' + ph">{{ formatLabel(ph, 'c') }}</label>
+        <GenderRadio v-if="isGenderField(ph)" :name="'rep-' + ph" v-model="repValues[ph]" />
+        <input v-else type="text" :id="'rep-' + ph" v-model="repValues[ph]" required>
       </div>
     </form>
   </section>
@@ -154,12 +128,33 @@
       </div>
     </div>
   </section>
+  <section v-if="authorizedPersonPlaceholders.length" class="card common-card">
+    <h3 class="title-form">Thông Tin Người Được Ủy Quyền</h3>
+    <form>
+      <div v-for="ph in authorizedPersonPlaceholders" :key="'auth-' + ph" class="form-group">
+        <label :for="'auth-' + ph">{{ formatLabel(ph, 'c') }}</label>
+        <GenderRadio v-if="isGenderField(ph)" :name="'auth-' + ph" v-model="authorizedPersonValues[ph]" />
+        <input v-else type="text" :id="'auth-' + ph" v-model="authorizedPersonValues[ph]" required>
+      </div>
+    </form>
+  </section>
+  <section v-for="(file, i) in otherFilesWithPlaceholders" :key="file.name" class="card file-card">
+    <h3 class="title-form">Thông Tin File ({{ file.name }})</h3>
+    <form>
+      <div v-for="ph in file.otherPlaceholders" :key="'other-' + i + '-' + ph" class="form-group">
+        <label :for="'other-' + i + '-' + ph">{{ formatLabel(ph, file.type) }}</label>
+        <PhongDkkdInput v-if="ph === 'Phòng ĐKKD Tỉnh/TP' || ph === 'Cơ quan đăng ký kinh doanh cấp tỉnh'" :input-id="'other-' + i + '-' + ph" v-model="file.formValues[ph]" />
+        <GenderRadio v-else-if="isGenderField(ph)" :name="'other-' + i + '-' + ph" v-model="file.formValues[ph]" />
+        <input v-else type="text" :id="'other-' + i + '-' + ph" v-model="file.formValues[ph]" required>
+      </div>
+    </form>
+  </section>
   <FileExportFormatSelector
-    v-show="placeholdersCommon.length"
+    v-if="hasAnyForm"
     :files="exportFilesList"
     v-model="exportFormats"
   />
-  <section v-show="placeholdersCommon.length" class="btn-group">
+  <section v-if="hasAnyForm" class="btn-group">
     <button @click="resetAll()" class="btn-refesh">Làm Mới</button>
     <button :disabled="updating" @click="applyChanges()" class="btn-primary">{{ updating ? 'Đang Tạo File...' : 'Tạo File Mới' }}</button>
   </section>
@@ -234,6 +229,12 @@ export default {
       formValues4: {},
       formValues5: {},
       formValuesCommon: {},
+      companyPlaceholders: [],
+      companyValues: {},
+      repPlaceholders: [],
+      repValues: {},
+      authorizedPersonPlaceholders: [],
+      authorizedPersonValues: {},
       uniq: [],
       uniq2: [],
       uniq3: [],
@@ -252,10 +253,116 @@ export default {
     };
   },
 
+  computed: {
+    otherFilesWithPlaceholders() {
+      const files = [
+        { name: 'Điều lệ.docx', type: 'f0', placeholders: this.placeholders, formValues: this.formValues },
+        { name: 'GĐN đăng ký doanh nghiệp.docx', type: 'f1', placeholders: this.placeholders2, formValues: this.formValues2 },
+        { name: 'Giấy ủy quyền.docx', type: 'f2', placeholders: this.placeholders3, formValues: this.formValues3 },
+        { name: 'DANH SÁCH CHỦ SỞ HỮU HƯỞNG LỢI CỦA DOANH NGHIỆP.docx', type: 'f3', placeholders: this.placeholders4, formValues: this.formValues4 },
+        { name: 'Danh sách cổ đông.docx', type: 'f4', placeholders: this.placeholders5, formValues: this.formValues5 },
+      ];
+      return files
+        .map(f => ({
+          ...f,
+          otherPlaceholders: (f.placeholders || []).filter(ph =>
+            !this.isCompanyField(ph) &&
+            !this.isRepField(ph) &&
+            !this.isLoginField(ph) &&
+            !this.isExcludedField(ph)
+          ),
+        }))
+        .filter(f => f.otherPlaceholders.length > 0);
+    },
+    hasAnyForm() {
+      return this.companyPlaceholders.length > 0
+        || this.repPlaceholders.length > 0
+        || this.authorizedPersonPlaceholders.length > 0
+        || this.otherFilesWithPlaceholders.length > 0
+        || this.placeholdersCommon.length > 0;
+    },
+  },
   async mounted() {
     await this.loadData();
   },
   methods: {
+    sortCompanyPlaceholders(list) {
+      const getPriority = (ph) => {
+        const s = String(ph).trim().toLowerCase();
+        if (s.includes('tên công ty')) return 1;
+        if (s.includes('tên tiếng anh')) return 2;
+        if (s.includes('tên viết tắt')) return 3;
+        if (s.includes('mã số thuế') || s.includes('mst')) return 4;
+        if (s.includes('email')) return 5;
+        if (s.includes('điện thoại') || s.includes('sdt') || s.includes('sđt')) return 6;
+        if (s.includes('số nhà')) return 7;
+        if (s.includes('phường') || s.includes('xã')) return 8;
+        if (s.includes('quận') || s.includes('huyện')) return 9;
+        if (s.includes('tỉnh') && !s.includes('phòng đkkd') && !s.includes('cơ quan')) return 10;
+        if (s.includes('địa chỉ')) return 11;
+        if (s.includes('phòng đkkd') || s.includes('cơ quan đăng ký')) return 12;
+        if (s.includes('vốn điều lệ') && s.includes('số')) return 13;
+        if (s.includes('vốn điều lệ') && s.includes('chữ')) return 14;
+        if (s.includes('vốn điều lệ')) return 15;
+        if (s.includes('lao động')) return 16;
+        return 20;
+      };
+      return [...list].sort((a, b) => getPriority(a) - getPriority(b));
+    },
+    isExcludedField(ph) {
+      if (!ph) return true;
+      const t = String(ph).trim();
+      if (t.includes('cđ1_') || t.includes('cđ1')) return true;
+      return [
+        '#listUser', '/listUser', '#listUser2', '/listUser2',
+        '#nganhList', '/nganhList', '#d', '/d',
+        'code', 'id', 'name', 'name1', 'name2', 'name3',
+      ].includes(t);
+    },
+    isCompanyField(ph) {
+      if (!ph) return false;
+      const s = String(ph).trim().toLowerCase();
+      if (
+        s.includes('đại diện') || s.includes('đại điện') ||
+        s.includes('chủ tịch') || s.includes('csh') || s.includes('chs_') ||
+        s.includes('chủ sở hữu') || s.startsWith('login_')
+      ) {
+        return false;
+      }
+      if (this.isExcludedField(ph)) return false;
+      return (
+        s.startsWith('ct_') ||
+        s.startsWith('ct ') ||
+        s.includes('công ty') ||
+        s.includes('cty') ||
+        s.includes('mã số thuế') ||
+        s.includes('mst') ||
+        s.includes('doanh nghiệp') ||
+        s.includes('phòng đkkd') ||
+        s.includes('cơ quan đăng ký') ||
+        s.includes('vốn điều lệ') ||
+        s.includes('lao động') ||
+        s.includes('điện thoại') ||
+        s.includes('email')
+      );
+    },
+    isRepField(ph) {
+      if (!ph) return false;
+      const s = String(ph).trim().toLowerCase();
+      if (s.startsWith('login_') || this.isExcludedField(ph)) return false;
+      return (
+        s.includes('đại diện') ||
+        s.includes('đại điện') ||
+        s.includes('chủ tịch') ||
+        s.includes('csh') ||
+        s.includes('chs_') ||
+        s.includes('chủ sở hữu')
+      );
+    },
+    isLoginField(ph) {
+      if (!ph) return false;
+      return String(ph).startsWith('Login_');
+    },
     async loadData() {
       this.pageLoading = true;
       this.pageError = null;
@@ -319,6 +426,31 @@ export default {
         giaTri: '',
         vbc: '',
       })
+    },
+    copyRepToShareholder() {
+      const findVal = (keywords) => {
+        for (const [k, v] of Object.entries(this.repValues)) {
+          const s = String(k).toLowerCase();
+          if (keywords.some(kw => s.includes(kw)) && v) {
+            return v;
+          }
+        }
+        return '';
+      };
+      this.userInfoForm.push({
+        name: findVal(['họ và tên', 'họ tên']),
+        gender: findVal(['giới tính']) || 'Nam',
+        birthday: findVal(['ngày sinh', 'ngày tháng năm sinh', 'sinh ngày', 'ntns']),
+        idNumber: findVal(['số định danh', 'cccd', 'cmnd']),
+        homeNumber: findVal(['số nhà']),
+        ward: findVal(['phường', 'xã']),
+        city: findVal(['tỉnh', 'thành phố']),
+        sl: '',
+        tl: '',
+        position: findVal(['chức danh']),
+        giaTri: '',
+        vbc: '',
+      });
     },
     async initGapi() {
       await new Promise((resolve) => {
@@ -403,7 +535,31 @@ export default {
 
         // Tự động điền các placeholder có tiền tố "Login_" từ user hiện tại
         const currentUser = useAuth().state.user;
+        const allPlaceholders = [...new Set([...uniq, ...uniq2, ...uniq3, ...uniq4, ...uniq5])]
+          .filter(p => !this.isExcludedField(p));
+
+        this.companyPlaceholders = this.sortCompanyPlaceholders(allPlaceholders.filter(p => this.isCompanyField(p)));
+        this.companyValues = {};
+        this.companyPlaceholders.forEach(k => {
+          this.companyValues[k] = isGenderField(k) ? 'Nam' : '';
+        });
+
+        this.repPlaceholders = allPlaceholders.filter(p => this.isRepField(p));
+        this.repValues = {};
+        this.repPlaceholders.forEach(k => {
+          this.repValues[k] = isGenderField(k) ? 'Nam' : '';
+        });
+
+        this.authorizedPersonPlaceholders = allPlaceholders.filter(p => this.isLoginField(p));
+        this.authorizedPersonValues = {};
+        this.authorizedPersonPlaceholders.forEach(k => {
+          this.authorizedPersonValues[k] = isGenderField(k) ? 'Nam' : '';
+        });
+
         if (currentUser) {
+          autofillLoginPlaceholders(this.companyValues, currentUser);
+          autofillLoginPlaceholders(this.repValues, currentUser);
+          autofillLoginPlaceholders(this.authorizedPersonValues, currentUser);
           autofillLoginPlaceholders(this.formValuesCommon, currentUser);
           autofillLoginPlaceholders(this.formValues, currentUser);
           autofillLoginPlaceholders(this.formValues2, currentUser);
@@ -478,7 +634,17 @@ export default {
       Object.keys(this.formValues2).forEach(k => this.formValues2[k]='');
       Object.keys(this.formValues3).forEach(k => this.formValues3[k]='');
       Object.keys(this.formValues4).forEach(k => this.formValues4[k]='');
+      Object.keys(this.formValues5).forEach(k => this.formValues5[k]='');
       Object.keys(this.formValuesCommon).forEach(k => this.formValuesCommon[k]='');
+      Object.keys(this.companyValues).forEach(k => (this.companyValues[k] = isGenderField(k) ? 'Nam' : ''));
+      Object.keys(this.repValues).forEach(k => (this.repValues[k] = isGenderField(k) ? 'Nam' : ''));
+      Object.keys(this.authorizedPersonValues).forEach(k => (this.authorizedPersonValues[k] = isGenderField(k) ? 'Nam' : ''));
+      const currentUser = useAuth().state.user;
+      if (currentUser) {
+        autofillLoginPlaceholders(this.companyValues, currentUser);
+        autofillLoginPlaceholders(this.repValues, currentUser);
+        autofillLoginPlaceholders(this.authorizedPersonValues, currentUser);
+      }
       this.nngd = false;
       this.nncxcq = false;
       this.nnth = false;
@@ -496,21 +662,27 @@ export default {
       }
       const loading = document.getElementById("loading-overlay");
       loading.style.display = "flex";
-      for (const key in this.formValuesCommon) {
+      const allBlockValues = {
+        ...this.formValuesCommon,
+        ...this.companyValues,
+        ...this.repValues,
+        ...this.authorizedPersonValues,
+      };
+      for (const key in allBlockValues) {
         if (this.uniq.indexOf(key) !== -1) {
-          this.formValues[key] = this.formValuesCommon[key];
+          this.formValues[key] = allBlockValues[key];
         }
         if (this.uniq2.indexOf(key) !== -1) {
-          this.formValues2[key] = this.formValuesCommon[key];
+          this.formValues2[key] = allBlockValues[key];
         }
         if (this.uniq3.indexOf(key) !== -1) {
-          this.formValues3[key] = this.formValuesCommon[key];
+          this.formValues3[key] = allBlockValues[key];
         }
         if (this.uniq4.indexOf(key) !== -1) {
-          this.formValues4[key] = this.formValuesCommon[key];
+          this.formValues4[key] = allBlockValues[key];
         }
         if (this.uniq5.indexOf(key) !== -1) {
-          this.formValues5[key] = this.formValuesCommon[key];
+          this.formValues5[key] = allBlockValues[key];
         }
       }
       // if (!this.placeholders.length) return;
@@ -630,7 +802,7 @@ export default {
         const outBlob2 = this.renderToBlob(doc2, this.formValues2);
         const outBlob3 = this.renderToBlob(doc3, this.formValues3);
         const outBlob4 = this.renderToBlob(doc4, this.formValues4, { rotateDobVertical: true });
-        const outBlob5 = this.renderToBlob(doc5, this.formValues5);
+        const outBlob5 = this.renderToBlob(doc5, this.formValues5, { rotateColumnsVertical: [3, 9, 10, 12, 13, 17] });
 
         let fileArr = [
           {
@@ -696,54 +868,79 @@ export default {
       enforceTimesNewRoman(doc.getZip());
       const zip = doc.getZip();
 
+      const rotateCellVertical = (tc) => {
+        let modified = tc;
+        // 1. Căn giữa theo chiều dọc ô bảng (vertical alignment: center)
+        if (modified.includes('<w:vAlign')) {
+          modified = modified.replace(/<w:vAlign[^>]*\/>/, '<w:vAlign w:val="center"/>');
+        } else if (modified.includes('<w:tcPr>')) {
+          modified = modified.replace('<w:tcPr>', '<w:tcPr><w:vAlign w:val="center"/>');
+        }
+
+        // 2. Căn giữa đoạn văn (horizontal alignment: center)
+        if (modified.includes('<w:jc')) {
+          modified = modified.replace(/<w:jc[^>]*\/>/, '<w:jc w:val="center"/>');
+        } else if (modified.includes('<w:pPr>')) {
+          modified = modified.replace('<w:pPr>', '<w:pPr><w:jc w:val="center"/>');
+        }
+
+        // 3. Xóa thụt lề thừa (w:ind) có thể làm lệch vị trí center
+        modified = modified.replace(/<w:ind[^>]*\/>/g, '<w:ind w:left="0" w:right="0" w:firstLine="0"/>');
+
+        // 4. Xoay dọc từ dưới lên trên (btLr)
+        if (modified.includes('<w:textDirection')) {
+          modified = modified.replace(/<w:textDirection[^>]*\/>/, '<w:textDirection w:val="btLr"/>');
+        } else if (modified.includes('<w:tcPr>')) {
+          modified = modified.replace('<w:tcPr>', '<w:tcPr><w:textDirection w:val="btLr"/>');
+        } else if (modified.includes('<w:tcPr/>')) {
+          modified = modified.replace('<w:tcPr/>', '<w:tcPr><w:textDirection w:val="btLr"/><w:vAlign w:val="center"/></w:tcPr>');
+        } else {
+          modified = modified.replace('<w:tc>', '<w:tc><w:tcPr><w:textDirection w:val="btLr"/><w:vAlign w:val="center"/></w:tcPr>');
+        }
+        return modified;
+      };
+
       // Nếu yêu cầu xoay dọc ngày sinh từ dưới lên trên (Bottom-to-Top: btLr) và căn CENTER
-      if (options.rotateDobVertical) {
+      if (options.rotateDobVertical || (options.rotateColumnsVertical && options.rotateColumnsVertical.length)) {
         try {
           const docXmlFile = zip.file('word/document.xml');
           if (docXmlFile) {
             let xml = docXmlFile.asText();
-            // Tìm các ô bảng chứa ngày sinh dd/mm/yyyy và chèn <w:textDirection w:val="btLr"/> + căn center tuyệt đối
-            xml = xml.replace(/<w:tc[\s\S]*?<\/w:tc>/g, (tc) => {
-              const textOnly = tc.replace(/<[^>]+>/g, '').trim();
-              if (/\b\d{1,2}[/.-]\d{1,2}[/.-]\d{4}\b/.test(textOnly)) {
-                let modified = tc;
-
-                // 1. Căn giữa theo chiều dọc ô bảng (vertical alignment: center)
-                if (modified.includes('<w:vAlign')) {
-                  modified = modified.replace(/<w:vAlign[^>]*\/>/, '<w:vAlign w:val="center"/>');
-                } else if (modified.includes('<w:tcPr>')) {
-                  modified = modified.replace('<w:tcPr>', '<w:tcPr><w:vAlign w:val="center"/>');
+            if (options.rotateDobVertical) {
+              // Tìm các ô bảng chứa ngày sinh dd/mm/yyyy và chèn <w:textDirection w:val="btLr"/> + căn center tuyệt đối
+              xml = xml.replace(/<w:tc[\s\S]*?<\/w:tc>/g, (tc) => {
+                const textOnly = tc.replace(/<[^>]+>/g, '').trim();
+                if (/\b\d{1,2}[/.-]\d{1,2}[/.-]\d{4}\b/.test(textOnly)) {
+                  return rotateCellVertical(tc);
                 }
-
-                // 2. Căn giữa đoạn văn (horizontal alignment: center)
-                if (modified.includes('<w:jc')) {
-                  modified = modified.replace(/<w:jc[^>]*\/>/, '<w:jc w:val="center"/>');
-                } else if (modified.includes('<w:pPr>')) {
-                  modified = modified.replace('<w:pPr>', '<w:pPr><w:jc w:val="center"/>');
+                return tc;
+              });
+            }
+            if (options.rotateColumnsVertical && options.rotateColumnsVertical.length) {
+              const targetCols = new Set(options.rotateColumnsVertical);
+              let isFirstRow = true;
+              xml = xml.replace(/<w:tr[\s\S]*?<\/w:tr>/g, (tr) => {
+                if (isFirstRow) {
+                  isFirstRow = false;
+                  return tr;
                 }
-
-                // 3. Xóa thụt lề thừa (w:ind) có thể làm lệch vị trí center
-                modified = modified.replace(/<w:ind[^>]*\/>/g, '<w:ind w:left="0" w:right="0" w:firstLine="0"/>');
-
-                // 4. Xoay dọc từ dưới lên trên (btLr)
-                if (modified.includes('<w:textDirection')) {
-                  modified = modified.replace(/<w:textDirection[^>]*\/>/, '<w:textDirection w:val="btLr"/>');
-                } else if (modified.includes('<w:tcPr>')) {
-                  modified = modified.replace('<w:tcPr>', '<w:tcPr><w:textDirection w:val="btLr"/>');
-                } else if (modified.includes('<w:tcPr/>')) {
-                  modified = modified.replace('<w:tcPr/>', '<w:tcPr><w:textDirection w:val="btLr"/><w:vAlign w:val="center"/></w:tcPr>');
-                } else {
-                  modified = modified.replace('<w:tc>', '<w:tc><w:tcPr><w:textDirection w:val="btLr"/><w:vAlign w:val="center"/></w:tcPr>');
+                if (tr.includes('<w:tblHeader') || tr.includes('<w:gridSpan')) {
+                  return tr;
                 }
-
-                return modified;
-              }
-              return tc;
-            });
+                let colIdx = 0;
+                return tr.replace(/<w:tc[\s\S]*?<\/w:tc>/g, (tc) => {
+                  colIdx += 1;
+                  if (targetCols.has(colIdx)) {
+                    return rotateCellVertical(tc);
+                  }
+                  return tc;
+                });
+              });
+            }
             zip.file('word/document.xml', xml);
           }
         } catch (e) {
-          console.warn('Lỗi khi xoay dọc textDirection ngày sinh:', e);
+          console.warn('Lỗi khi xoay dọc textDirection:', e);
         }
       }
 
