@@ -304,6 +304,16 @@ Hệ thống TUW bao gồm 18 phân hệ tương ứng với 18 view chuyên bi�
    - Xác thực qua JWT Cookie, kiểm tra `requiresAuth` và `requiresAdmin`.
    - Đối chiếu giao dịch ngân hàng theo `gatewayRef` tránh cộng tiền trùng lặp (idempotent webhook).
 
+### P. Quy chuẩn tải file mẫu DOCX từ Google Drive (`src/lib/docxDrive.js`)
+- **Bối cảnh lỗi**: File hướng dẫn ký hồ sơ trên Google Drive bị xóa/đưa vào thùng rác khiến endpoint `export?format=docx` trả **HTTP 410 Gone**. Vì `getFile()` và `applyChanges()` trước đây dùng `Promise.all` cho tất cả file nên chỉ 1 file phụ lỗi đã làm sập toàn bộ trang (không hiện form) và chặn tạo file.
+- **Quy chuẩn bắt buộc**:
+  1. Tải từng file độc lập bằng `Promise.allSettled` để gom đủ danh sách file lỗi (thay vì `Promise.all` chỉ báo lỗi đầu tiên).
+  2. **Chế độ "đủ bộ" cho chức năng Tạm Ngừng Kinh Doanh (`Home7.vue`)**: mọi file mẫu (kể cả "Hướng dẫn ký hồ sơ") đều bắt buộc; nếu bất kỳ file nào lỗi → chặn tải form / chặn tạo hồ sơ và báo rõ tên file + HTTP status (`assertAllFilesLoaded`). Tuyệt đối không xuất bộ hồ sơ thiếu file.
+  3. `Home5.vue` (`/csh-huong-loi`): **chưa sửa trong đợt này — note lại để fix sau** vì file "4. Hướng dẫn ký hồ sơ" (`1WVeca_CXBTGV__iWIDbPlwyUdhqh46WL`) đang **HTTP 410** và chưa có bản mới được upload. Khi BA có file mới: cập nhật link và chuyển sang chế độ tải đủ 4/4 file như `Home7.vue`.
+  4. File "Hướng dẫn ký hồ sơ" của Tạm Ngừng Kinh Doanh: folder Drive `1-2HyvAx5hrTk60djcFpIGM7iB38hK5uH`, file ID `1G40ekufJGp8F0vx-u5nf1m8ATDLb9sm0` (có placeholder `Họ tên chủ tịch`, `Họ tên đại diện`).
+  5. Mọi lệnh gọi Google Drive API / export đều có timeout (`withTimeout`, `fetchExportDocx` với `AbortController`) và log rõ `[HomeX]` kèm fileId.
+- **Áp dụng**: `Home7.vue` (`/tam-ngung-1tv`, `/tam-ngung-2tv`, `/tam-ngung-cp`) — đã áp dụng. `Home5.vue` (`/csh-huong-loi`) — chờ BA upload file hướng dẫn mới rồi fix sau. Khi thêm view mới dùng link Google Docs, bắt buộc dùng chung `src/lib/docxDrive.js`.
+
 ---
 
 ## 6. QUY TẮC BẮT BUỘC: TỰ ĐỘNG CẬP NHẬT KIẾN THỨC & ĐỒNG BỘ AGENT (MANDATORY AUTO-UPDATE PROTOCOL)
