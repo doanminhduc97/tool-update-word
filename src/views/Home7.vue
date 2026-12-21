@@ -6,14 +6,6 @@
         <h2 style="font-size: 1.25rem; font-weight: 700; color: #0284c7;">{{ currentConfig.title }}</h2>
       </div>
 
-    <!-- Cảnh báo file mẫu không tải được (không chặn các file còn lại) -->
-    <div v-if="loadWarnings.length" class="card common-card doc-warning" role="alert" style="border: 1px solid #f59e0b; background: #fffbeb; color: #92400e; margin-bottom: 24px;">
-      <strong>Một số file mẫu không tải được và sẽ được bỏ qua:</strong>
-      <ul style="margin: 8px 0 0; padding-left: 20px;">
-        <li v-for="(w, i) in loadWarnings" :key="'warn-' + i">{{ w }}</li>
-      </ul>
-    </div>
-
     <!-- KHỐI 1: THÔNG TIN CÔNG TY (Gom tất cả các biến liên quan đến công ty) -->
     <section v-show="companyPlaceholders.length" class="card common-card">
       <h3 class="title-form">Thông Tin Công Ty</h3>
@@ -98,7 +90,6 @@ import {
   DRIVE_API_TIMEOUT_MS,
   fetchExportDocx,
   formatDocErrors,
-  isOptionalDocFile,
   withTimeout,
 } from '@/lib/docxDrive';
 
@@ -137,7 +128,7 @@ const COMMON_FILES = [
   },
   {
     name: 'Hướng dẫn ký hồ sơ',
-    link: 'https://docs.google.com/document/d/10-ZVb_8bVIZXt3KaOJOEj6HVTviwiKQW/edit?usp=sharing&ouid=107831693588829116850&rtpof=true&sd=true',
+    link: 'https://docs.google.com/document/d/1G40ekufJGp8F0vx-u5nf1m8ATDLb9sm0/edit?usp=sharing',
   }
 ];
 
@@ -172,7 +163,6 @@ export default {
       updating: false,
       pageLoading: true,
       pageError: null,
-      loadWarnings: [],
     };
   },
 
@@ -303,40 +293,22 @@ export default {
         placeholders: [],
         allPlaceholders: [],
         formValues: {},
-        available: true,
       }));
 
-      this.loadWarnings = [];
-      this.refreshExportFilesList();
+      this.exportFilesList = this.files.map(f => ({ name: f.name }));
       this.exportFormats = Object.fromEntries(this.files.map(f => [f.name, 'docx']));
     },
 
-    refreshExportFilesList() {
-      this.exportFilesList = this.files
-        .filter(f => f.available !== false)
-        .map(f => ({ name: f.name }));
-    },
-
     /**
-     * Xử lý danh sách file tải thất bại:
-     * - File hướng dẫn (không có placeholder) được phép bỏ qua để không chặn cả trang.
-     * - Các file mẫu chính bắt buộc phải tải được, nếu không sẽ báo lỗi rõ file nào.
+     * Chế độ "đủ bộ": bất kỳ file mẫu nào lỗi (kể cả Hướng dẫn ký hồ sơ) đều chặn
+     * và báo rõ tên file + nguyên nhân, tuyệt đối không tạo bộ hồ sơ thiếu file.
      */
-    handleFailedFiles(failedFiles) {
-      this.loadWarnings = [];
+    assertAllFilesLoaded(failedFiles) {
       if (!failedFiles.length) return;
-
-      const blocked = failedFiles.filter(f => !isOptionalDocFile(f.name));
-      if (blocked.length) {
-        throw new Error(`Không thể tải file mẫu: ${formatDocErrors(blocked)}`);
-      }
-
       failedFiles.forEach(f => {
         console.error(`[Home7] Không tải được file "${f.name}":`, f.error);
       });
-      this.loadWarnings = failedFiles.map(
-        f => `"${f.name}": ${f.error?.message || f.error}`
-      );
+      throw new Error(`Không thể tải đủ file mẫu: ${formatDocErrors(failedFiles)}`);
     },
 
     async initGapi() {
@@ -366,23 +338,18 @@ export default {
 
     async getFile() {
       try {
-        // Tải song song nhưng không để 1 file lỗi làm sập toàn bộ trang
+        // Tải độc lập để gom đủ danh sách file lỗi, nhưng bắt buộc phải đủ 100% file mới cho phép tạo hồ sơ
         const results = await Promise.allSettled(
           this.files.map(f => this.getPlaceholdersFromDoc(f.link))
         );
 
         const failedFiles = [];
         const arrays = results.map((r, i) => {
-          if (r.status === 'fulfilled') {
-            this.files[i].available = true;
-            return r.value;
-          }
-          this.files[i].available = false;
+          if (r.status === 'fulfilled') return r.value;
           failedFiles.push({ name: this.files[i].name, error: r.reason });
           return [];
         });
-        this.handleFailedFiles(failedFiles);
-        this.refreshExportFilesList();
+        this.assertAllFilesLoaded(failedFiles);
 
         this.files.forEach((f, i) => {
           f.allPlaceholders = arrays[i];
@@ -563,31 +530,19 @@ export default {
 
       try {
         await checkExportBalance();
-        // Tải từng file độc lập: 1 file lỗi không kéo theo các file khác
+        // Tải độc lập để gom đủ danh sách file lỗi; yêu cầu đủ 100% file mới xuất hồ sơ
         const fetchResults = await Promise.allSettled(
           this.files.map(f => this.fetchDocxBuffer(this.extractDocId(f.link)))
         );
 
         const failedFiles = [];
-        const okIndexes = [];
         fetchResults.forEach((r, i) => {
-          if (r.status === 'fulfilled') {
-            okIndexes.push(i);
-          } else {
+          if (r.status === 'rejected') {
             failedFiles.push({ name: this.files[i].name, error: r.reason });
           }
         });
-
-        const blocked = failedFiles.filter(f => !isOptionalDocFile(f.name));
-        if (blocked.length) {
-          throw new Error(`Không thể tải file mẫu: ${formatDocErrors(blocked)}`);
-        }
-        failedFiles.forEach(f => {
-          console.error(`[Home7] Bỏ qua file không tải được "${f.name}":`, f.error);
-        });
-        if (!okIndexes.length) {
-          throw new Error('Không có file hợp lệ để tạo hồ sơ');
-        }
+        this.assertAllFilesLoaded(failedFiles);
+        const buffers = fetchResults.map(r => r.value);
 
         // Aliases chuẩn hóa cho công ty, Phòng ĐKKD và người đại diện
         const phongDkkdVal = this.companyValues['Phòng ĐKKD Tỉnh/TP'] || this.companyValues['Cơ quan đăng ký kinh doanh cấp tỉnh'] || '';
@@ -629,11 +584,11 @@ export default {
           };
         });
 
-        // Chỉ tạo và tải các file tải được; file lỗi (nếu là file hướng dẫn) được bỏ qua
-        const fileArr = okIndexes.map(i => {
-          const doc = this.createDoc(fetchResults[i].value);
+        // Tạo đủ bộ file (4/4) — không bỏ sót bất kỳ file nào
+        const fileArr = this.files.map((file, i) => {
+          const doc = this.createDoc(buffers[i]);
           const blob = this.renderToBlob(doc, renderDataList[i]);
-          return { name: this.files[i].name, data: blob };
+          return { name: file.name, data: blob };
         });
 
         await exportFilesWithFormats(
@@ -641,16 +596,6 @@ export default {
           this.exportFormats,
           `Tạm ngừng doanh nghiệp (${this.type})`
         );
-
-        if (failedFiles.length) {
-          this.loadWarnings = failedFiles.map(
-            f => `"${f.name}": ${f.error?.message || f.error}`
-          );
-          alert(
-            `Đã tạo ${fileArr.length}/${this.files.length} file. ` +
-            `Bỏ qua file không tải được: ${formatDocErrors(failedFiles)}`
-          );
-        }
       } catch (error) {
         alert("Lỗi khi tạo file: " + error.message);
       } finally {
