@@ -6,6 +6,14 @@
         <h2 style="font-size: 1.25rem; font-weight: 700; color: #0284c7;">{{ currentConfig.title }}</h2>
       </div>
 
+    <!-- Cảnh báo file mẫu không tải được (không chặn các file còn lại) -->
+    <div v-if="loadWarnings.length" class="card common-card doc-warning" role="alert" style="border: 1px solid #f59e0b; background: #fffbeb; color: #92400e; margin-bottom: 24px;">
+      <strong>Một số file mẫu không tải được và sẽ được bỏ qua:</strong>
+      <ul style="margin: 8px 0 0; padding-left: 20px;">
+        <li v-for="(w, i) in loadWarnings" :key="'warn-' + i">{{ w }}</li>
+      </ul>
+    </div>
+
     <!-- KHỐI 1: THÔNG TIN CÔNG TY (Gom tất cả các biến liên quan đến công ty) -->
     <section v-show="companyPlaceholders.length" class="card common-card">
       <h3 class="title-form">Thông Tin Công Ty</h3>
@@ -86,6 +94,13 @@ import { useAuth } from '@/stores/auth';
 import { autofillLoginPlaceholders } from '@/lib/loginPlaceholders';
 import { enforceTimesNewRoman } from '@/lib/fontHelper';
 import { isGenderField } from '@/lib/genderHelper';
+import {
+  DRIVE_API_TIMEOUT_MS,
+  fetchExportDocx,
+  formatDocErrors,
+  isOptionalDocFile,
+  withTimeout,
+} from '@/lib/docxDrive';
 
 const CONFIGS = {
   '1tv': {
@@ -157,6 +172,7 @@ export default {
       updating: false,
       pageLoading: true,
       pageError: null,
+      loadWarnings: [],
     };
   },
 
@@ -287,10 +303,40 @@ export default {
         placeholders: [],
         allPlaceholders: [],
         formValues: {},
+        available: true,
       }));
 
-      this.exportFilesList = this.files.map(f => ({ name: f.name }));
+      this.loadWarnings = [];
+      this.refreshExportFilesList();
       this.exportFormats = Object.fromEntries(this.files.map(f => [f.name, 'docx']));
+    },
+
+    refreshExportFilesList() {
+      this.exportFilesList = this.files
+        .filter(f => f.available !== false)
+        .map(f => ({ name: f.name }));
+    },
+
+    /**
+     * Xử lý danh sách file tải thất bại:
+     * - File hướng dẫn (không có placeholder) được phép bỏ qua để không chặn cả trang.
+     * - Các file mẫu chính bắt buộc phải tải được, nếu không sẽ báo lỗi rõ file nào.
+     */
+    handleFailedFiles(failedFiles) {
+      this.loadWarnings = [];
+      if (!failedFiles.length) return;
+
+      const blocked = failedFiles.filter(f => !isOptionalDocFile(f.name));
+      if (blocked.length) {
+        throw new Error(`Không thể tải file mẫu: ${formatDocErrors(blocked)}`);
+      }
+
+      failedFiles.forEach(f => {
+        console.error(`[Home7] Không tải được file "${f.name}":`, f.error);
+      });
+      this.loadWarnings = failedFiles.map(
+        f => `"${f.name}": ${f.error?.message || f.error}`
+      );
     },
 
     async initGapi() {
@@ -320,9 +366,23 @@ export default {
 
     async getFile() {
       try {
-        const arrays = await Promise.all(
+        // Tải song song nhưng không để 1 file lỗi làm sập toàn bộ trang
+        const results = await Promise.allSettled(
           this.files.map(f => this.getPlaceholdersFromDoc(f.link))
         );
+
+        const failedFiles = [];
+        const arrays = results.map((r, i) => {
+          if (r.status === 'fulfilled') {
+            this.files[i].available = true;
+            return r.value;
+          }
+          this.files[i].available = false;
+          failedFiles.push({ name: this.files[i].name, error: r.reason });
+          return [];
+        });
+        this.handleFailedFiles(failedFiles);
+        this.refreshExportFilesList();
 
         this.files.forEach((f, i) => {
           f.allPlaceholders = arrays[i];
@@ -428,7 +488,7 @@ export default {
           this.files.forEach(f => autofillLoginPlaceholders(f.formValues, currentUser));
         }
       } catch (error) {
-        console.error("Lỗi khi tải hoặc phân tích file:", error);
+        console.error("[Home7] Lỗi khi tải hoặc phân tích file:", error);
         this.pageError = error.message;
         throw error;
       }
@@ -503,11 +563,31 @@ export default {
 
       try {
         await checkExportBalance();
-        const buffers = await Promise.all(
+        // Tải từng file độc lập: 1 file lỗi không kéo theo các file khác
+        const fetchResults = await Promise.allSettled(
           this.files.map(f => this.fetchDocxBuffer(this.extractDocId(f.link)))
         );
 
-        const docs = buffers.map(buffer => this.createDoc(buffer));
+        const failedFiles = [];
+        const okIndexes = [];
+        fetchResults.forEach((r, i) => {
+          if (r.status === 'fulfilled') {
+            okIndexes.push(i);
+          } else {
+            failedFiles.push({ name: this.files[i].name, error: r.reason });
+          }
+        });
+
+        const blocked = failedFiles.filter(f => !isOptionalDocFile(f.name));
+        if (blocked.length) {
+          throw new Error(`Không thể tải file mẫu: ${formatDocErrors(blocked)}`);
+        }
+        failedFiles.forEach(f => {
+          console.error(`[Home7] Bỏ qua file không tải được "${f.name}":`, f.error);
+        });
+        if (!okIndexes.length) {
+          throw new Error('Không có file hợp lệ để tạo hồ sơ');
+        }
 
         // Aliases chuẩn hóa cho công ty, Phòng ĐKKD và người đại diện
         const phongDkkdVal = this.companyValues['Phòng ĐKKD Tỉnh/TP'] || this.companyValues['Cơ quan đăng ký kinh doanh cấp tỉnh'] || '';
@@ -549,18 +629,28 @@ export default {
           };
         });
 
-        const outBlobs = docs.map((doc, i) => this.renderToBlob(doc, renderDataList[i]));
-
-        const fileArr = this.files.map((file, i) => ({
-          name: file.name,
-          data: outBlobs[i],
-        }));
+        // Chỉ tạo và tải các file tải được; file lỗi (nếu là file hướng dẫn) được bỏ qua
+        const fileArr = okIndexes.map(i => {
+          const doc = this.createDoc(fetchResults[i].value);
+          const blob = this.renderToBlob(doc, renderDataList[i]);
+          return { name: this.files[i].name, data: blob };
+        });
 
         await exportFilesWithFormats(
           fileArr,
           this.exportFormats,
           `Tạm ngừng doanh nghiệp (${this.type})`
         );
+
+        if (failedFiles.length) {
+          this.loadWarnings = failedFiles.map(
+            f => `"${f.name}": ${f.error?.message || f.error}`
+          );
+          alert(
+            `Đã tạo ${fileArr.length}/${this.files.length} file. ` +
+            `Bỏ qua file không tải được: ${formatDocErrors(failedFiles)}`
+          );
+        }
       } catch (error) {
         alert("Lỗi khi tạo file: " + error.message);
       } finally {
@@ -618,21 +708,28 @@ export default {
     },
 
     async fetchDocxBuffer(fileId) {
+      if (!fileId) {
+        throw new Error('Không xác định được ID file Google Drive');
+      }
       try {
-        const buf = await this.fetchDocBuffer(fileId);
+        const buf = await withTimeout(
+          this.fetchDocBuffer(fileId),
+          DRIVE_API_TIMEOUT_MS,
+          `Google Drive API không phản hồi (${fileId})`
+        );
         if (this.isValidDocx(buf)) {
           return buf;
         }
+        console.warn(`[Home7] Dữ liệu Drive API không phải docx hợp lệ (${fileId}), thử fallback export`);
       } catch (e) {
-        console.warn("fetch alt:media that bai, thu fallback export docx:", e);
+        console.warn(`[Home7] fetch alt:media thất bại (${fileId}), thử fallback export docx:`, e?.message || e);
       }
 
-      const exportUrl = `https://docs.google.com/document/d/${fileId}/export?format=docx`;
-      const resp = await fetch(exportUrl);
-      if (!resp.ok) {
-        throw new Error(`Khong the tai file docx (HTTP ${resp.status})`);
+      const buf = await fetchExportDocx(fileId);
+      if (!this.isValidDocx(buf)) {
+        throw new Error(`File tải về không phải docx hợp lệ (${fileId})`);
       }
-      return await resp.arrayBuffer();
+      return buf;
     },
   },
 };

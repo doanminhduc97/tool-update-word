@@ -304,6 +304,15 @@ Hệ thống TUW bao gồm 18 phân hệ tương ứng với 18 view chuyên bi�
    - Xác thực qua JWT Cookie, kiểm tra `requiresAuth` và `requiresAdmin`.
    - Đối chiếu giao dịch ngân hàng theo `gatewayRef` tránh cộng tiền trùng lặp (idempotent webhook).
 
+### P. Quy chuẩn tải file mẫu DOCX từ Google Drive (`src/lib/docxDrive.js`)
+- **Bối cảnh lỗi**: File hướng dẫn ký hồ sơ trên Google Drive bị xóa/đưa vào thùng rác khiến endpoint `export?format=docx` trả **HTTP 410 Gone**. Vì `getFile()` và `applyChanges()` trước đây dùng `Promise.all` cho tất cả file nên chỉ 1 file phụ lỗi đã làm sập toàn bộ trang (không hiện form) và chặn tạo file.
+- **Quy chuẩn bắt buộc**:
+  1. Tải từng file độc lập bằng `Promise.allSettled` (không dùng `Promise.all` cho danh sách file mẫu).
+  2. File có tên chứa "Hướng dẫn" (`isOptionalDocFile`) là file phụ, được phép bỏ qua khi lỗi; hiển thị banner cảnh báo (`loadWarnings`) và loại khỏi `exportFilesList`/`fileArr`.
+  3. File mẫu chính (Thông báo, Quyết định, Giấy ủy quyền...) nếu lỗi thì báo lỗi rõ tên file + HTTP status, không tạo file thiếu.
+  4. Mọi lệnh gọi Google Drive API / export đều có timeout (`withTimeout`, `fetchExportDocx` với `AbortController`) và log rõ `[HomeX]` kèm fileId.
+- **Áp dụng**: `Home5.vue` (`/csh-huong-loi`) và `Home7.vue` (`/tam-ngung-1tv`, `/tam-ngung-2tv`, `/tam-ngung-cp`). Khi thêm view mới dùng link Google Docs, bắt buộc dùng chung `src/lib/docxDrive.js`.
+
 ---
 
 ## 6. QUY TẮC BẮT BUỘC: TỰ ĐỘNG CẬP NHẬT KIẾN THỨC & ĐỒNG BỘ AGENT (MANDATORY AUTO-UPDATE PROTOCOL)
