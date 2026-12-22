@@ -139,6 +139,12 @@ import { autofillLoginPlaceholders, isProvinceField } from '@/lib/loginPlacehold
 import { enforceTimesNewRoman } from '@/lib/fontHelper';
 import { isGenderField } from '@/lib/genderHelper';
 import { filterCshHuongLoiList } from '@/lib/cshHelper';
+import {
+  DRIVE_API_TIMEOUT_MS,
+  fetchExportDocx,
+  formatDocErrors,
+  withTimeout,
+} from '@/lib/docxDrive';
 
 export default {
   name: 'Home5',
@@ -161,7 +167,7 @@ export default {
       },
       {
         name: '4. Hướng dẫn ký hồ sơ',
-        link: 'https://docs.google.com/document/d/1WVeca_CXBTGV__iWIDbPlwyUdhqh46WL/edit?usp=sharing&ouid=107831693588829116850&rtpof=true&sd=true',
+        link: 'https://docs.google.com/document/d/1IIR4wNBX9rTQO5zWbSlqhlLLSJjzPaz1/edit?usp=sharing',
       },
     ].map(f => ({
       ...f,
@@ -334,9 +340,18 @@ export default {
 
     async getFile() {
       try {
-        const arrays = await Promise.all(
+        // Tải độc lập để gom đủ danh sách file lỗi, nhưng bắt buộc phải đủ 100% file mới cho phép tạo hồ sơ
+        const results = await Promise.allSettled(
           this.files.map(f => this.getPlaceholdersFromDoc(f.link))
         );
+
+        const failedFiles = [];
+        const arrays = results.map((r, i) => {
+          if (r.status === 'fulfilled') return r.value;
+          failedFiles.push({ name: this.files[i].name, error: r.reason });
+          return [];
+        });
+        this.assertAllFilesLoaded(failedFiles);
 
         // Helper lọc các biến thành viên và cú pháp vòng lặp khỏi form
         const isMemberOrLoopVariable = (item) => {
@@ -445,10 +460,22 @@ export default {
           this.addUser();
         }
       } catch (error) {
-        console.error("Lỗi khi tải hoặc phân tích file:", error);
+        console.error("[Home5] Lỗi khi tải hoặc phân tích file:", error);
         this.pageError = error.message;
         throw error;
       }
+    },
+
+    /**
+     * Chế độ "đủ bộ": bất kỳ file mẫu nào lỗi (kể cả Hướng dẫn ký hồ sơ) đều chặn
+     * và báo rõ tên file + nguyên nhân, tuyệt đối không tạo bộ hồ sơ thiếu file.
+     */
+    assertAllFilesLoaded(failedFiles) {
+      if (!failedFiles.length) return;
+      failedFiles.forEach(f => {
+        console.error(`[Home5] Không tải được file "${f.name}":`, f.error);
+      });
+      throw new Error(`Không thể tải đủ file mẫu: ${formatDocErrors(failedFiles)}`);
     },
 
     async getPlaceholdersFromDoc(link) {
@@ -505,9 +532,19 @@ export default {
 
       try {
         await checkExportBalance();
-        const buffers = await Promise.all(
+        // Tải độc lập để gom đủ danh sách file lỗi; yêu cầu đủ 100% file mới xuất hồ sơ
+        const fetchResults = await Promise.allSettled(
           this.files.map(f => this.fetchDocBuffer(this.extractDocId(f.link)))
         );
+
+        const failedFiles = [];
+        fetchResults.forEach((r, i) => {
+          if (r.status === 'rejected') {
+            failedFiles.push({ name: this.files[i].name, error: r.reason });
+          }
+        });
+        this.assertAllFilesLoaded(failedFiles);
+        const buffers = fetchResults.map(r => r.value);
 
         const docs = buffers.map(buffer => this.createDoc(buffer));
 
@@ -646,6 +683,7 @@ export default {
           return this.renderToBlob(doc, renderDataList[i], { rotateDobVertical: isFileCSH });
         });
 
+        // Tạo đủ bộ file (4/4) — không bỏ sót bất kỳ file nào
         const fileArr = this.files.map((file, i) => ({
           name: file.name,
           data: outBlobs[i],
@@ -669,25 +707,30 @@ export default {
     },
 
     async fetchDocxBuffer(fileId) {
-      let buffer;
-      const res = await gapi.client.drive.files.get(
-        { fileId, alt: "media" },
-        { responseType: "arraybuffer" }
-      );
-      buffer = res.body;
-
-      if (!this.isValidDocx(buffer)) {
-        const exportRes = await fetch(
-          `https://docs.google.com/document/d/${fileId}/export?format=docx`
+      if (!fileId) {
+        throw new Error('Không xác định được ID file Google Drive');
+      }
+      try {
+        const res = await withTimeout(
+          gapi.client.drive.files.get(
+            { fileId, alt: "media" },
+            { responseType: "arraybuffer" }
+          ),
+          DRIVE_API_TIMEOUT_MS,
+          `Google Drive API không phản hồi (${fileId})`
         );
-        if (!exportRes.ok) {
-          throw new Error(`Không tải được bản docx của file ${fileId} (HTTP ${exportRes.status})`);
+        const buffer = res.body;
+        if (this.isValidDocx(buffer)) {
+          return buffer;
         }
-        buffer = await exportRes.arrayBuffer();
+        console.warn(`[Home5] Dữ liệu Drive API không phải docx hợp lệ (${fileId}), thử fallback export`);
+      } catch (e) {
+        console.warn(`[Home5] fetch alt:media thất bại (${fileId}), thử fallback export docx:`, e?.message || e);
       }
 
+      const buffer = await fetchExportDocx(fileId);
       if (!this.isValidDocx(buffer)) {
-        throw new Error(`File ${fileId} không phải file docx hợp lệ`);
+        throw new Error(`File tải về không phải docx hợp lệ (${fileId})`);
       }
       return buffer;
     },
